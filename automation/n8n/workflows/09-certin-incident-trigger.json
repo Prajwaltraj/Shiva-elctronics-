@@ -1,0 +1,106 @@
+{
+  "name": "09 - CERT-In 6-Hour Statutory Incident Runbook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "certin-incident",
+        "responseMode": "onReceived",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "id": "node-webhook-certin",
+      "name": "CERT-In Incident Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verify HMAC-SHA256 signature from Express API\nconst crypto = require('crypto');\nconst headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || {};\nconst signature = headers['x-shivas-signature'];\nconst secret = process.env.N8N_WEBHOOK_SECRET || 'local_dev_n8n_hmac_secret_32_chars_long';\n\nif (!signature) {\n  throw new Error('Missing X-Shivas-Signature header');\n}\n\nconst payloadString = JSON.stringify(body);\nconst expected = crypto.createHmac('sha256', secret).update(payloadString).digest('hex');\n\nconst isValid = crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'));\nif (!isValid) {\n  throw new Error('Invalid HMAC-SHA256 signature');\n}\n\nreturn [{ json: { ...body, hmacVerified: true } }];"
+      },
+      "id": "node-verify-certin-hmac",
+      "name": "Verify HMAC Signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Construct CERT-In Annexure I Incident Reporting Template\n// Under CERT-In Directions 28 April 2022: Must report within 6 hours\nconst incident = $input.first().json;\nconst now = new Date();\nconst deadline = new Date(now.getTime() + (6 * 60 * 60 * 1000));\nconst incidentId = `CERTIN-INC-${Date.now().toString().slice(-6)}`;\n\nconst certInDraft = `FORM: CERT-IN INCIDENT REPORTING TEMPLATE (ANNEXURE I)\\n` +\n  `======================================================\\n` +\n  `Incident Reference: ${incidentId}\\n` +\n  `Organization: Shiva's Electronics & Home Appliances\\n` +\n  `Address: B.H. Road, Opp. Kanchana Hotel, Bhadravathi, Karnataka - 577301\\n` +\n  `Date & Time of Incident Detection: ${now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST\\n` +\n  `Mandatory Reporting Deadline (6-Hour Window): ${deadline.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST\\n` +\n  `Type of Incident: ${incident.type || 'Targeted Cyber Threat / Unauthorized Access Attempt'}\\n` +\n  `NTP Clock Source: National Physical Laboratory (NPL) India Time Synchronized\\n` +\n  `Impact on System: ${incident.impact || 'Contained - No plain customer data exposed'}\\n` +\n  `Log Preservation Status: Past 180 days audit logs locked and archived in India (ap-south-1)\\n` +\n  `Grievance Officer: {{GRIEVANCE_OFFICER_NAME}}\\n` +\n  `Contact Phone: +91 90357 15455\\n` +\n  `======================================================\\n` +\n  `Action Required: Send signed notice to incident@cert-in.org.in within the 6-hour window.`;\n\nreturn [{\n  json: {\n    ...incident,\n    incidentId,\n    sixHourDeadline: deadline.toISOString(),\n    certInDraft,\n    recipientEmail: 'incident@cert-in.org.in'\n  }\n}];"
+      },
+      "id": "node-format-certin-draft",
+      "name": "Build CERT-In 6-Hour Annexure I Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "http://api:5000/api/audit-logs/internal",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "action",
+              "value": "CERT_IN_INCIDENT_ESCALATED"
+            },
+            {
+              "name": "entityType",
+              "value": "incident_report"
+            },
+            {
+              "name": "entityId",
+              "value": "={{ $json.incidentId }}"
+            }
+          ]
+        }
+      },
+      "id": "node-audit-certin",
+      "name": "Log CERT-In Compliance Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [880, 300]
+    }
+  ],
+  "connections": {
+    "CERT-In Incident Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC Signature": {
+      "main": [
+        [
+          {
+            "node": "Build CERT-In 6-Hour Annexure I Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build CERT-In 6-Hour Annexure I Draft": {
+      "main": [
+        [
+          {
+            "node": "Log CERT-In Compliance Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

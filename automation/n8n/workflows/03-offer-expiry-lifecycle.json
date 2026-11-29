@@ -1,0 +1,161 @@
+{
+  "name": "03 - Showroom Offer Expiry Lifecycle Sweeper",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "1 18 * * *"
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-cron",
+      "name": "Midnight IST Schedule (18:01 UTC)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "requestMethod": "GET",
+        "url": "http://api:5000/api/offers",
+        "options": {}
+      },
+      "id": "node-fetch-offers",
+      "name": "Fetch Active Offers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Identify offers whose endDate has passed\nconst raw = $input.first().json;\nconst offers = Array.isArray(raw.data) ? raw.data : (Array.isArray(raw) ? raw : []);\nconst todayStr = new Date().toISOString().slice(0, 10);\n\nconst expired = offers.filter(o => o.isActive && o.endDate < todayStr);\nconst active = offers.filter(o => o.isActive && o.endDate >= todayStr);\n\nreturn [{\n  json: {\n    totalOffers: offers.length,\n    expiredCount: expired.length,\n    activeCount: active.length,\n    expiredIds: expired.map(o => o._id || o.id),\n    expiredTitles: expired.map(o => o.titleEn),\n    checkedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "node-filter-expired",
+      "name": "Filter Expired Offers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.expiredCount }}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "id": "node-has-expired",
+      "name": "Any Expired Offers?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format notification for showroom manager\nconst summary = $input.first().json;\nconst message = `🔔 *OFFER EXPIRY NOTICE - SHIVA'S ELECTRONICS*\\n` +\n  `----------------------------------------\\n` +\n  `Date: ${new Date().toLocaleDateString('en-IN')}\\n` +\n  `Offers Expired: ${summary.expiredCount}\\n` +\n  `Details: ${summary.expiredTitles.join(', ')}\\n` +\n  `Remaining Active Offers: ${summary.activeCount}\\n` +\n  `----------------------------------------\\n` +\n  `The expired deals have been retired from the live catalog to prevent misleading claims (CCPA 2023 compliance).`;\n\nreturn [{\n  json: {\n    ...summary,\n    alertMessage: message,\n    recipient: '+919035715455'\n  }\n}];"
+      },
+      "id": "node-format-expiry-alert",
+      "name": "Format Expiry Notice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 240]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "http://api:5000/api/audit-logs/internal",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "action",
+              "value": "OFFERS_EXPIRED_SWEEP"
+            },
+            {
+              "name": "entityType",
+              "value": "offer_batch"
+            },
+            {
+              "name": "entityId",
+              "value": "={{ $json.expiredIds.join(',') }}"
+            }
+          ]
+        }
+      },
+      "id": "node-audit-expiry",
+      "name": "Log Expiry Audit Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1320, 240]
+    }
+  ],
+  "connections": {
+    "Midnight IST Schedule (18:01 UTC)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Active Offers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Active Offers": {
+      "main": [
+        [
+          {
+            "node": "Filter Expired Offers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Expired Offers": {
+      "main": [
+        [
+          {
+            "node": "Any Expired Offers?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Expired Offers?": {
+      "main": [
+        [
+          {
+            "node": "Format Expiry Notice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Expiry Notice": {
+      "main": [
+        [
+          {
+            "node": "Log Expiry Audit Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "name": "02 - Service Request Ticketing & Technician Dispatch",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "service-request",
+        "responseMode": "onReceived",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "id": "node-webhook-service",
+      "name": "Service Request Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verify HMAC-SHA256 signature from Express API\nconst crypto = require('crypto');\nconst headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || {};\nconst signature = headers['x-shivas-signature'];\nconst secret = process.env.N8N_WEBHOOK_SECRET || 'local_dev_n8n_hmac_secret_32_chars_long';\n\nif (!signature) {\n  throw new Error('Missing X-Shivas-Signature header');\n}\n\nconst payloadString = JSON.stringify(body);\nconst expected = crypto.createHmac('sha256', secret).update(payloadString).digest('hex');\n\nconst isValid = crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'));\nif (!isValid) {\n  throw new Error('Invalid HMAC-SHA256 signature');\n}\n\nreturn [{ json: { ...body, hmacVerified: true } }];"
+      },
+      "id": "node-verify-service-hmac",
+      "name": "Verify HMAC Signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Route technician based on appliance category & locality\nconst ticket = $input.first().json;\n\nlet technicianGroup = 'GENERAL_APPLIANCE_TEAM';\nif (/ac|air conditioner/i.test(ticket.applianceCategory)) {\n  technicianGroup = 'HVAC_SPECIALIST_TEAM';\n} else if (/tv|television/i.test(ticket.applianceCategory)) {\n  technicianGroup = 'ELECTRONICS_TV_TEAM';\n} else if (/refrigerator|fridge|washing/i.test(ticket.applianceCategory)) {\n  technicianGroup = 'MAJOR_APPLIANCES_TEAM';\n}\n\nconst technicianMessage = `🛠️ *NEW SERVICE TICKET ASSIGNED: ${ticket.ticketId}*\\n` +\n  `----------------------------------------\\n` +\n  `Customer Name: ${ticket.fullName}\\n` +\n  `Appliance: ${ticket.applianceCategory}\\n` +\n  `Area/Locality: ${ticket.area || 'Bhadravathi'}\\n` +\n  `Preferred Window: ${ticket.preferredWindow || 'Anytime'}\\n` +\n  `Issue Details: ${ticket.issueDescription || 'Standard maintenance/checkup'}\\n` +\n  `Assigned Unit: ${technicianGroup}\\n` +\n  `SLA Commitment: 24 to 48 Hours\\n` +\n  `----------------------------------------\\n` +\n  `Please coordinate visit schedule promptly.`;\n\nconst customerMessage = `Namaskara ${ticket.fullName}! 🙏\\n\\n` +\n  `Your service request has been logged successfully at *Shiva's Electronics*.\\n\\n` +\n  `📌 *Ticket ID*: ${ticket.ticketId}\\n` +\n  `🛠️ *Appliance*: ${ticket.applianceCategory}\\n` +\n  `🕒 *Preferred Slot*: ${ticket.preferredWindow}\\n\\n` +\n  `Our certified field technician will contact you shortly to confirm the doorstep visit.\\n\\n` +\n  `For emergency service inquiries: +91 90357 15455`;\n\nreturn [{\n  json: {\n    ...ticket,\n    technicianGroup,\n    technicianMessage,\n    customerMessage,\n    slaTargetHours: 24\n  }\n}];"
+      },
+      "id": "node-service-routing",
+      "name": "Route Technician & Generate Alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "http://api:5000/api/audit-logs/internal",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "action",
+              "value": "N8N_SERVICE_DISPATCHED"
+            },
+            {
+              "name": "entityType",
+              "value": "service_ticket"
+            },
+            {
+              "name": "entityId",
+              "value": "={{ $json.ticketId }}"
+            }
+          ]
+        }
+      },
+      "id": "node-audit-service",
+      "name": "Log Service Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [880, 300]
+    }
+  ],
+  "connections": {
+    "Service Request Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC Signature": {
+      "main": [
+        [
+          {
+            "node": "Route Technician & Generate Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Technician & Generate Alerts": {
+      "main": [
+        [
+          {
+            "node": "Log Service Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

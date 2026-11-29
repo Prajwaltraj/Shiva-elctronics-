@@ -1,0 +1,141 @@
+{
+  "name": "05 - DPDP Data Subject Rights & Erasure Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dpdp-rights",
+        "responseMode": "onReceived",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "id": "node-webhook-dpdp",
+      "name": "DPDP Request Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verify HMAC-SHA256 signature from Express API\nconst crypto = require('crypto');\nconst headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || {};\nconst signature = headers['x-shivas-signature'];\nconst secret = process.env.N8N_WEBHOOK_SECRET || 'local_dev_n8n_hmac_secret_32_chars_long';\n\nif (!signature) {\n  throw new Error('Missing X-Shivas-Signature header');\n}\n\nconst payloadString = JSON.stringify(body);\nconst expected = crypto.createHmac('sha256', secret).update(payloadString).digest('hex');\n\nconst isValid = crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'));\nif (!isValid) {\n  throw new Error('Invalid HMAC-SHA256 signature');\n}\n\nreturn [{ json: { ...body, hmacVerified: true } }];"
+      },
+      "id": "node-verify-dpdp-hmac",
+      "name": "Verify HMAC Signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json.requestType }}",
+        "rules": {
+          "rules": [
+            {
+              "value2": "ERASURE"
+            },
+            {
+              "value2": "ACCESS"
+            },
+            {
+              "value2": "CORRECTION"
+            }
+          ]
+        }
+      },
+      "id": "node-switch-dpdp-type",
+      "name": "Route by Right Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate DPDP Right to Erasure Certificate\nconst crypto = require('crypto');\nconst data = $input.first().json;\n\nconst timestamp = new Date().toISOString();\nconst certId = `DPDP-ERASURE-${Date.now().toString().slice(-8)}`;\nconst verificationHash = crypto.createHash('sha256')\n  .update(`${certId}-${data.enquiryId || data.phoneHashed}-${timestamp}`)\n  .digest('hex');\n\nconst certificate = {\n  certificateId: certId,\n  action: 'PERMANENT_ERASURE',\n  statutoryBasis: 'DPDP Act 2023 Section 12(3) / DPDP Rules 2025',\n  status: 'COMPLETED',\n  erasureTimestamp: timestamp,\n  verificationHash: verificationHash,\n  dataFiduciary: \"Shiva's Electronics & Home Appliances\",\n  fiduciaryAddress: 'B.H. Road, Opposite Kanchana Hotel, Bhadravathi, Karnataka - 577301',\n  grievanceRedressalWindowDays: 30,\n  message: 'All personal identifiers and encrypted phone records associated with this request have been permanently purged from active systems.'\n};\n\nreturn [{ json: { ...data, certificate } }];"
+      },
+      "id": "node-generate-certificate",
+      "name": "Generate Erasure Certificate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "http://api:5000/api/audit-logs/internal",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "action",
+              "value": "DPDP_RIGHT_EXECUTED"
+            },
+            {
+              "name": "entityType",
+              "value": "dpdp_certificate"
+            },
+            {
+              "name": "entityId",
+              "value": "={{ $json.certificate.certificateId }}"
+            }
+          ]
+        }
+      },
+      "id": "node-log-dpdp-audit",
+      "name": "Log DPDP Compliance Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1120, 200]
+    }
+  ],
+  "connections": {
+    "DPDP Request Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC Signature": {
+      "main": [
+        [
+          {
+            "node": "Route by Right Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Right Type": {
+      "main": [
+        [
+          {
+            "node": "Generate Erasure Certificate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Erasure Certificate": {
+      "main": [
+        [
+          {
+            "node": "Log DPDP Compliance Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

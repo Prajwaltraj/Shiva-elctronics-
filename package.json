@@ -2,6 +2,7 @@
   "name": "shivas-electronics-monorepo",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Production website and backend for Shiva's Electronics & Home Appliances (Bhadravathi, Karnataka)",
   "workspaces": [
     "apps/*"

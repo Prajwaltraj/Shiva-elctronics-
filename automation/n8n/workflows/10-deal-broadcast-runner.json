@@ -1,0 +1,106 @@
+{
+  "name": "10 - Festive Deals Broadcast Runner (Opted-in Customers)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "deal-broadcast",
+        "responseMode": "onReceived",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "id": "node-webhook-broadcast",
+      "name": "Deal Broadcast Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verify HMAC-SHA256 signature from Express API\nconst crypto = require('crypto');\nconst headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || {};\nconst signature = headers['x-shivas-signature'];\nconst secret = process.env.N8N_WEBHOOK_SECRET || 'local_dev_n8n_hmac_secret_32_chars_long';\n\nif (!signature) {\n  throw new Error('Missing X-Shivas-Signature header');\n}\n\nconst payloadString = JSON.stringify(body);\nconst expected = crypto.createHmac('sha256', secret).update(payloadString).digest('hex');\n\nconst isValid = crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'));\nif (!isValid) {\n  throw new Error('Invalid HMAC-SHA256 signature');\n}\n\nreturn [{ json: { ...body, hmacVerified: true } }];"
+      },
+      "id": "node-verify-broadcast-hmac",
+      "name": "Verify HMAC Signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Construct bilingual festive deal announcement\n// Compliant with TRAI TCCCPR 2018 & WhatsApp Business Commerce Policies\nconst data = $input.first().json;\n\nconst broadcastTemplate = `✨ *FESTIVE CELEBRATION OFFER - SHIVA'S ELECTRONICS* ✨\\n` +\n  `ನಮಸ್ಕಾರ! ${data.titleKn || data.titleEn}\\n` +\n  `----------------------------------------\\n` +\n  `🎉 *Offer*: ${data.titleEn}\\n` +\n  `📝 *Details*: ${data.descriptionEn}\\n` +\n  `🗓️ *Valid Until*: ${data.validUntil}\\n` +\n  `----------------------------------------\\n` +\n  `📍 *Visit Our Showroom*:\\n` +\n  `B.H. Road, Opposite Kanchana Hotel, Near Railway Station, VISL Area, Bhadravathi - 577301.\\n` +\n  `📞 Phone: +91 90357 15455 / +91 80438 06132\\n\\n` +\n  `_You received this because you consented to showroom updates. Reply STOP to unsubscribe at any time._`;\n\nconst recipients = Array.isArray(data.recipients) ? data.recipients : [];\n\nreturn [{\n  json: {\n    ...data,\n    broadcastTemplate,\n    totalRecipients: recipients.length,\n    queuedAt: new Date().toISOString(),\n    status: 'QUEUED_FOR_DISPATCH'\n  }\n}];"
+      },
+      "id": "node-format-broadcast-message",
+      "name": "Format Bilingual Broadcast Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "http://api:5000/api/audit-logs/internal",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "action",
+              "value": "FESTIVE_DEAL_BROADCAST_COMPLETED"
+            },
+            {
+              "name": "entityType",
+              "value": "offer_broadcast"
+            },
+            {
+              "name": "entityId",
+              "value": "={{ $json.offerId }}"
+            }
+          ]
+        }
+      },
+      "id": "node-audit-broadcast",
+      "name": "Log Broadcast Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [880, 300]
+    }
+  ],
+  "connections": {
+    "Deal Broadcast Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC Signature": {
+      "main": [
+        [
+          {
+            "node": "Format Bilingual Broadcast Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Bilingual Broadcast Message": {
+      "main": [
+        [
+          {
+            "node": "Log Broadcast Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

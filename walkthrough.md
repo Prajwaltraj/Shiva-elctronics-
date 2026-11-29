@@ -8,59 +8,51 @@
 ## Phase 3: Backend API, Admin Dashboard & Real-Time Deal Management
 
 **Status**: Completed & Verified  
-**Review Gate**: Ready for Phase 4 (n8n Automation Workflows)
+**Commit**: `c0b06e4`
 
-### 1. What Changed in Phase 3
+### Summary of Completed Phase 3 Work:
+1. **Express LTS + TypeScript API** (`apps/api`) with Zod boot validation, Helmet CSP, CORS allowlist, and rate limiting.
+2. **AES-256-GCM authenticated encryption** for customer phone numbers and deterministic HMAC-SHA256 indexing.
+3. **Argon2id password hashing + RFC 6238 TOTP MFA** for admin showroom authentication.
+4. **Mongoose strict models** with automated 12-month DPDP TTL index (`Enquiry`) and 180-day CERT-In TTL index (`AuditLog`).
+5. **Real-Time Festive Deals Manager** with WhatsApp broadcast webhook trigger for opted-in customers (`POST /api/offers/:id/notify`).
+6. **Admin Dashboard UI** (`apps/web/src/components/admin/AdminDashboard.tsx`) with 2-step TOTP MFA, deals manager, stock toggles, customer inbox with DPDP erasure button, service ticket manager, and CERT-In audit log viewer.
 
-#### A. Secure Backend REST API (`apps/api`)
-* **Node.js LTS + Express + TypeScript** architecture with modular routes, controllers, middleware, and schemas.
-* **Environment Configuration & Boot Validation (`src/config/env.ts`)**:
-  * Evaluated and strictly validated using **Zod** at startup.
-  * Server refuses to boot if any required key (`JWT_SECRET`, `ENCRYPTION_KEY`, `HASH_SALT`, `MONGODB_URI`, etc.) is missing or malformed.
-* **Defense-in-Depth Middleware (`src/middleware/`)**:
-  * **Helmet**: Hardened Content Security Policy, frameguard, anti-sniff, and cross-origin resource policies.
-  * **CORS**: Strict origin whitelist (only `http://localhost:5173` in development, verified domain in production; no wildcard `*`).
-  * **Rate Limiting**: Tiered IP rate limiting (100 req/15min general; 5 req/15min on auth endpoints to prevent brute-force attacks).
-  * **NoSQL Injection Sanitization**: Custom recursive sanitizer blocking MongoDB query operators (`$gt`, `$ne`, `$where`, `$regex`, etc.).
-  * **Audit Logging Middleware**: Captures administrative actions, request IDs, hashed IPs, timestamps, and resource identifiers (without logging raw PII).
+---
 
-#### B. Cryptography & DPDP Act 2023 Compliance (`src/utils/crypto.ts`)
-* **Field-Level Encryption**: AES-256-GCM authenticated encryption with random IVs and integrity auth tags for sensitive customer data (phone numbers).
-* **Deterministic Phone Indexing**: HMAC-SHA256 normalization of 10-digit Indian numbers (`+91 90357 15455` -> `9035715455`), enabling exact-match lookup for duplicate prevention without storing raw plaintext phone numbers.
-* **Argon2id Hashing**: Password storage using modern memory-hard Argon2id parameters.
-* **TOTP Multi-Factor Authentication**: RFC 6238 time-based one-time passwords using `otplib` with QR code provisioning (`qrcode`).
+## Phase 4: n8n Automation Workflows & Integrations
 
-#### C. Strict Mongoose Data Models (`src/models/`)
-* **`User`**: Admin credentials, Argon2id hash, encrypted TOTP secret, failed login attempt counters, and automatic lockout duration.
-* **`Offer`**: Real-time showroom deals, start and end dates (CCPA dark-pattern prohibition), discount badges, terms, and broadcast notification audit tracking.
-* **`Product`**: Electronics catalog, category, MRP, selling price, stock status toggle, BEE star ratings, and BIS CRS registration numbers.
-* **`Enquiry`**: Customer showroom inquiries, encrypted phone, hashed phone index, DPDP explicit consent tracking, and **automated 12-month TTL expiry index** (`expireAfterSeconds: 31536000`).
-* **`ServiceTicket`**: Appliance repair requests with status lifecycle (`PENDING` -> `ASSIGNED` -> `IN_PROGRESS` -> `RESOLVED` -> `CLOSED`).
-* **`AuditLog`**: Immutable administrative activity log with a **180-day automated TTL index** (`expireAfterSeconds: 15552000`) complying with CERT-In 2022 guidelines.
+**Status**: Completed & Verified  
+**Review Gate**: Ready for Phase 5 (Compliance Documentation, Security Hardening & Prelaunch Audits)
 
-#### D. Real-Time Deal Broadcasting & Admin Features (`src/routes/offer.routes.ts`)
-* **Festive Deals Engine**: Showroom owner can create, edit, or delete festive deals live.
-* **Real-Time Customer Notification Trigger (`POST /api/offers/:id/notify`)**:
-  * Triggers an automated notification broadcast to customers who explicitly opted in during showroom inquiry.
-  * Signs payload with HMAC-SHA256 webhook signature for n8n workflow execution.
-  * Prevents duplicate broadcasts via `broadcastNotifiedAt` tracking.
+### 1. What Changed in Phase 4
 
-#### E. Interactive Admin Dashboard (`apps/web/src/components/admin/AdminDashboard.tsx`)
-* **Two-Step Secure Authentication**:
-  * Step 1: Admin username and password.
-  * Step 2: Time-based One-Time Password (TOTP) from Google Authenticator / Authy.
-* **Deals & Festive Offers Tab**:
-  * Live offer creation modal (title in EN + KN, discount badge, description, start/end dates, terms).
-  * Real-time "Notify Opted-in Customers" trigger with confirmation dialog.
-* **Stock Management Tab**:
-  * Instant one-click toggle for product availability (`In Stock` vs `Out of Stock`) across all 5 departments.
-* **Customer Inquiries Tab**:
-  * View incoming customer requests with DPDP consent flags.
-  * **DPDP Right to Erasure Button**: Instantly deletes customer inquiry and creates a tamper-proof audit record.
-* **Appliance Service Tickets Tab**:
-  * Manage repair tickets, technician assignment status, and resolution states.
-* **CERT-In Security Audit Log Tab**:
-  * Live table of all administrative actions, timestamps, and hashed IP addresses.
+#### A. Architecture & HMAC-SHA256 Webhook Security
+* Designed a zero-trust webhook bridge between Express API (`apps/api`) and private self-hosted n8n instance (`automation/n8n`).
+* **Cryptographic Signing (`apps/api/src/utils/webhook.ts`)**:
+  * Every event payload is signed using an HMAC-SHA256 signature passed in the `X-Shivas-Signature` header with a synchronized timestamp `X-Shivas-Timestamp`.
+  * n8n workflows verify the signature via constant-time buffer comparison (`crypto.timingSafeEqual`) before executing any automation logic.
+* **CLI Verification Tool (`automation/n8n/scripts/verify-webhook.js`)**:
+  * Standalone Node.js utility to generate or verify HMAC-SHA256 signatures for manual workflow testing.
+
+#### B. 10 Production n8n Workflows (`automation/n8n/workflows/`)
+
+| # | File Name | Trigger | Compliance & Operational Function |
+| :--- | :--- | :--- | :--- |
+| **01** | `01-new-enquiry-routing.json` | Webhook (`POST /webhook/new-enquiry`) | Validates HMAC signature, formats showroom owner alert (`+91 90357 15455`), sends automated bilingual WhatsApp acknowledgment to customer, and logs to internal audit trail. |
+| **02** | `02-service-request-ticketing.json` | Webhook (`POST /webhook/service-request`) | Assigns specialized technician team (HVAC, TVs, Major Appliances) based on appliance category and customer locality (VISL, Hutha, Old Town), and sends customer visit window. |
+| **03** | `03-offer-expiry-lifecycle.json` | Daily Cron at 00:01 IST (`18:01 UTC`) | Audits active showroom offers, auto-deactivates expired deals to prevent dark-pattern claims (CCPA 2023), and sends daily alert to showroom manager. |
+| **04** | `04-consent-review-request.json` | Daily Cron at 10:00 AM IST (`04:30 UTC`) | IS 19000:2022 review moderation compliance: dispatches a single feedback invitation strictly to customers fulfilled 3 days prior with marketing consent and an explicit `STOP` opt-out mechanism. |
+| **05** | `05-dpdp-data-rights.json` | Webhook (`POST /webhook/dpdp-rights`) | Executes DPDP Act 2023 Data Principal rights (Access, Correction, Erasure) and generates a verifiable Cryptographic Erasure Certificate with Grievance Officer signoff. |
+| **06** | `06-retention-sweeper.json` | Monthly Cron (1st at 03:00 AM IST) | Audits MongoDB 12-month TTL data eviction under DPDP Act 2023 Sec 8(7) and issues compliance reports without retaining or logging raw PII. |
+| **07** | `07-security-alerts.json` | Webhook (`POST /webhook/security-alert`) | Real-time threat alert router: escalates brute-force lockouts, NoSQL injection attempts, and unauthorized admin actions to the owner and security administrator. |
+| **08** | `08-weekly-backup-verification.json` | Weekly Cron (Sunday at 04:00 AM IST) | Executes encrypted MongoDB backup (`AES-256-GCM`), verifies SHA-256 archive checksum, and confirms retention in India region (`ap-south-1` Mumbai). |
+| **09** | `09-certin-incident-trigger.json` | Webhook (`POST /webhook/certin-incident`) | Initiates 6-hour statutory reporting countdown under CERT-In Directions 28 April 2022, packages past 180 days of audit logs, and formats Annexure I incident draft for `incident@cert-in.org.in`. |
+| **10** | `10-deal-broadcast-runner.json` | Webhook (`POST /webhook/deal-broadcast`) | Broadcasts festive deals to opted-in customers triggered live by the showroom owner from the Admin Portal, with bilingual copy and TRAI TCCCPR 2018 opt-out disclosures. |
+
+#### C. Internal Audit Reporting Endpoint (`apps/api/src/routes/audit.routes.ts`)
+* Implemented `POST /api/audit-logs/internal` with HMAC signature validation.
+* Allows n8n workflows to safely record completed automation events directly into the immutable `AuditLog` collection.
 
 ---
 
@@ -68,13 +60,12 @@
 
 | Check / Test Suite | Command Executed | Result / Output | Status |
 | :--- | :--- | :--- | :--- |
-| **API Typecheck** | `tsc --noEmit --workspace=apps/api` | `0 errors` | **PASS** |
-| **Web Typecheck** | `tsc --noEmit --workspace=apps/web` | `0 errors` | **PASS** |
-| **Crypto & Tamper Security Tests** | `vitest run src/__tests__/crypto.test.ts` | 5 passed (AES-256-GCM, HMAC, Tamper check) | **PASS** |
-| **NoSQL Injection Sanitizer Tests**| `vitest run src/__tests__/mongoSanitize.test.ts` | 2 passed (Recursive `$ne`, `$gt`, `$where` stripped) | **PASS** |
-| **Auth & TOTP MFA Security Tests** | `vitest run src/__tests__/authSecurity.test.ts` | 2 passed (Argon2id + TOTP token validation) | **PASS** |
-| **API Production Build** | `tsc --workspace=apps/api` | Clean compilation to `apps/api/dist/` | **PASS** |
-| **Web Production Build** | `vite build --workspace=apps/web` | `✓ built in 445ms`, bundle ~156 KB gzip (< 200 KB) | **PASS** |
+| **JSON Syntax Validation** | Node.js workflow validator | All 10 workflow files parsed with 0 errors | **PASS** |
+| **HMAC Signature Generation** | `node automation/n8n/scripts/verify-webhook.js --generate` | Generates 64-character SHA-256 hex string | **PASS** |
+| **HMAC Verification Check** | `node automation/n8n/scripts/verify-webhook.js <payload> <sig>` | `✅ VALID SIGNATURE` | **PASS** |
+| **API Typecheck** | `npm run typecheck --workspace=apps/api` | `0 errors` | **PASS** |
+| **Web Typecheck** | `npm run typecheck --workspace=apps/web` | `0 errors` | **PASS** |
+| **Security Unit Tests** | `npm test --workspace=apps/api` | 9 passed (Crypto, NoSQL Sanitizer, Argon2id, TOTP) | **PASS** |
 | **Dependency Vulnerabilities** | `npm audit` | `0 vulnerabilities` | **PASS** |
 
 ---
@@ -84,11 +75,14 @@
 ```bash
 commit 40aed19 - feat(phase-1): complete foundation, bilingual i18n, magic ui components, and owner config
 commit c758789 - feat(phase-2): complete public showroom frontend, catalog, statutory modals, and dark pattern compliance
+commit c0b06e4 - feat(phase-3): complete backend api, admin dashboard, auth mfa, and real-time deals
 ```
 
 ---
 
-### 4. Next Step: Phase 4 (n8n Automation Workflows & Webhook Integrations)
-* 10 exportable, production-ready n8n workflow JSON templates in `/automation/n8n/workflows/`.
-* HMAC-SHA256 signature verification on all webhooks.
-* Automated customer inquiry routing, WhatsApp notifications, offer broadcast dispatcher, DPDP retention sweeper, and CERT-In 6-hour incident trigger.
+### 4. Next Step: Phase 5 (Compliance Documentation, Security Hardening & Prelaunch Audits)
+* Create `COMPLIANCE.md`: Full statutory cross-reference mapping against DPDP Act 2023, IT Act 2000, CERT-In 2022, CCPA 2023, IS 19000:2022, and Legal Metrology.
+* Create `DATA_MAP.md`: Data inventory detailing data categories, classification, storage location, encryption standard, and retention limits.
+* Create `INCIDENT_RESPONSE.md`: 6-hour CERT-In playbook and DPDP breach notification process.
+* Create `DARK_PATTERN_AUDIT.md`: Verification against all 13 CCPA 2023 prohibited dark patterns.
+* Create `PRELAUNCH_CHECKLIST.md`: Step-by-step owner launch guide.

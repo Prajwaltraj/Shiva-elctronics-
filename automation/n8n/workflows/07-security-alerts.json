@@ -1,0 +1,141 @@
+{
+  "name": "07 - Real-Time Security Incident & Anomaly Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "security-alert",
+        "responseMode": "onReceived",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "id": "node-webhook-sec",
+      "name": "Security Incident Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verify HMAC-SHA256 signature from Express API\nconst crypto = require('crypto');\nconst headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || {};\nconst signature = headers['x-shivas-signature'];\nconst secret = process.env.N8N_WEBHOOK_SECRET || 'local_dev_n8n_hmac_secret_32_chars_long';\n\nif (!signature) {\n  throw new Error('Missing X-Shivas-Signature header');\n}\n\nconst payloadString = JSON.stringify(body);\nconst expected = crypto.createHmac('sha256', secret).update(payloadString).digest('hex');\n\nconst isValid = crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'));\nif (!isValid) {\n  throw new Error('Invalid HMAC-SHA256 signature');\n}\n\nreturn [{ json: { ...body, hmacVerified: true } }];"
+      },
+      "id": "node-verify-sec-hmac",
+      "name": "Verify HMAC Signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json.severity }}",
+        "rules": {
+          "rules": [
+            {
+              "value2": "CRITICAL"
+            },
+            {
+              "value2": "HIGH"
+            },
+            {
+              "value2": "WARNING"
+            }
+          ]
+        }
+      },
+      "id": "node-switch-severity",
+      "name": "Route by Threat Severity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format emergency alert for Critical/High security events\nconst alert = $input.first().json;\n\nconst emergencyMessage = `🚨 *URGENT SECURITY ALERT - SHIVA'S ELECTRONICS* 🚨\\n` +\n  `----------------------------------------\\n` +\n  `Severity: ${alert.severity || 'CRITICAL'}\\n` +\n  `Incident Type: ${alert.incidentType || 'BRUTE_FORCE_OR_ANOMALY'}\\n` +\n  `Source IP Hash: ${alert.ipHash || 'N/A'}\\n` +\n  `Details: ${alert.details || 'Multiple failed authentication or injection attempts detected.'}\\n` +\n  `Timestamp: ${alert.timestamp || new Date().toISOString()}\\n` +\n  `----------------------------------------\\n` +\n  `Action Taken: Account locked for 30 minutes / Rate limit activated.\\n` +\n  `Review Admin Portal security log immediately.`;\n\nreturn [{\n  json: {\n    ...alert,\n    emergencyMessage,\n    recipientOwner: '+919035715455',\n    cloudflareFirewallRuleSuggested: true\n  }\n}];"
+      },
+      "id": "node-format-critical-alert",
+      "name": "Format Critical Incident Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "http://api:5000/api/audit-logs/internal",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "action",
+              "value": "SECURITY_INCIDENT_ESCALATED"
+            },
+            {
+              "name": "entityType",
+              "value": "security_incident"
+            },
+            {
+              "name": "entityId",
+              "value": "={{ $json.incidentType }}"
+            }
+          ]
+        }
+      },
+      "id": "node-log-sec-audit",
+      "name": "Log Security Incident Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1120, 200]
+    }
+  ],
+  "connections": {
+    "Security Incident Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC Signature": {
+      "main": [
+        [
+          {
+            "node": "Route by Threat Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Threat Severity": {
+      "main": [
+        [
+          {
+            "node": "Format Critical Incident Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Critical Incident Alert": {
+      "main": [
+        [
+          {
+            "node": "Log Security Incident Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "name": "01 - Inbound Enquiry Routing & Owner WhatsApp Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-enquiry",
+        "responseMode": "onReceived",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "id": "node-webhook-inbound",
+      "name": "Inbound Enquiry Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verify HMAC-SHA256 signature from Express API\nconst crypto = require('crypto');\nconst headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || {};\nconst signature = headers['x-shivas-signature'];\nconst secret = process.env.N8N_WEBHOOK_SECRET || 'local_dev_n8n_hmac_secret_32_chars_long';\n\nif (!signature) {\n  throw new Error('Missing X-Shivas-Signature header');\n}\n\n// Compute signature on stringified body\nconst payloadString = JSON.stringify(body);\nconst expected = crypto.createHmac('sha256', secret).update(payloadString).digest('hex');\n\nconst isValid = crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'));\nif (!isValid) {\n  throw new Error('Invalid HMAC-SHA256 signature');\n}\n\nreturn [{ json: { ...body, hmacVerified: true } }];"
+      },
+      "id": "node-verify-hmac",
+      "name": "Verify HMAC Signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.hmacVerified }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "node-check-signature",
+      "name": "Is Signature Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format WhatsApp message for Showroom Owner (+91 90357 15455)\nconst enq = $input.first().json;\n\nconst ownerMessage = `*NEW SHOWROOM ENQUIRY - SHIVA'S ELECTRONICS*\\n` +\n  `----------------------------------------\\n` +\n  `Customer Name: ${enq.fullName || 'Customer'}\\n` +\n  `Product Interest: ${enq.productInterest || 'General Enquiry'}\\n` +\n  `Promotional Consent: ${enq.consentPromotional ? 'YES (Opted In)' : 'NO (Transactional Only)'}\\n` +\n  `Submitted At: ${enq.submittedAt || new Date().toISOString()}\\n` +\n  `----------------------------------------\\n` +\n  `Action: Please check the admin portal or contact the customer promptly.`;\n\nconst customerAckMessage = `Namaskara ${enq.fullName}! 🙏\\n\\n` +\n  `Thank you for reaching out to *Shiva's Electronics & Home Appliances*, Bhadravathi.\\n\\n` +\n  `We have received your enquiry regarding *${enq.productInterest || 'our appliances'}*. ` +\n  `Our showroom representative will get back to you shortly.\\n\\n` +\n  `📍 Showroom: B.H. Road, Opp. Kanchana Hotel, Near Railway Station, VISL Area, Bhadravathi.\\n` +\n  `📞 Phone: +91 90357 15455 / +91 80438 06132`;\n\nreturn [{\n  json: {\n    ...enq,\n    ownerMessage,\n    customerAckMessage,\n    ownerPhone: '+919035715455'\n  }\n}];"
+      },
+      "id": "node-format-messages",
+      "name": "Format Alerts & Ack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 240]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "http://api:5000/api/audit-logs/internal",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "action",
+              "value": "N8N_ENQUIRY_ROUTED"
+            },
+            {
+              "name": "entityType",
+              "value": "enquiry"
+            },
+            {
+              "name": "entityId",
+              "value": "={{ $json.enquiryId }}"
+            }
+          ]
+        }
+      },
+      "id": "node-log-audit",
+      "name": "Log Internal Audit Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1100, 240]
+    }
+  ],
+  "connections": {
+    "Inbound Enquiry Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC Signature": {
+      "main": [
+        [
+          {
+            "node": "Is Signature Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Signature Valid?": {
+      "main": [
+        [
+          {
+            "node": "Format Alerts & Ack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Alerts & Ack": {
+      "main": [
+        [
+          {
+            "node": "Log Internal Audit Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

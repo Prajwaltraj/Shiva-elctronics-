@@ -6,6 +6,7 @@ import { requireAuth, AuthRequest } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
 import { encryptData, decryptData, hashPhone, hashIp } from '../utils/crypto.js';
 import { logger } from '../utils/logger.js';
+import { dispatchN8nWebhook } from '../utils/webhook.js';
 
 export const enquiryRouter = Router();
 
@@ -58,6 +59,15 @@ enquiryRouter.post(
       });
 
       await enquiry.save();
+
+      // Trigger n8n async automation webhook (Workflow 01: Inbound enquiry routing)
+      dispatchN8nWebhook('webhook/new-enquiry', {
+        enquiryId: String(enquiry._id),
+        fullName: enquiry.fullName,
+        productInterest: enquiry.productInterest,
+        consentPromotional: enquiry.consentPromotional,
+        submittedAt: enquiry.createdAt,
+      }).catch(() => {});
 
       res.status(201).json({
         success: true,

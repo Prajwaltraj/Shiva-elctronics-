@@ -1,0 +1,109 @@
+{
+  "name": "04 - Consent-Based Review Request Dispatcher",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 4 * * *"
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-review",
+      "name": "Daily 10:00 AM IST (04:30 UTC)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Query eligible customer orders completed 3 days ago with marketing consent\n// Strictly enforces IS 19000:2022 & TRAI TCCCPR 2018 anti-spam caps\nconst now = new Date();\nconst targetDate = new Date(now.getTime() - (3 * 24 * 60 * 60 * 1000));\nconst dateString = targetDate.toISOString().slice(0, 10);\n\nreturn [{\n  json: {\n    targetCompletionDate: dateString,\n    enforceSingleDispatchCap: true,\n    legalFramework: 'IS 19000:2022 + TRAI TCCCPR 2018'\n  }\n}];"
+      },
+      "id": "node-prep-query",
+      "name": "Prepare Eligible Date Criteria",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format polite bilingual feedback invitation with explicit opt-out\nconst feedbackMessage = `Namaskara! 🙏\\n\\n` +\n  `Thank you for choosing *Shiva's Electronics & Home Appliances*, Bhadravathi for your recent appliance purchase.\\n\\n` +\n  `We hope your new appliance is serving your home smoothly! To help your fellow Bhadravathi residents choose the right appliances, would you spare 60 seconds to share your authentic experience?\\n\\n` +\n  `⭐ Share Your Review: https://linktr.ee/shivaselectronics\\n\\n` +\n  `Compliant with IS 19000:2022. No incentives are offered for ratings.\\n` +\n  `To stop promotional or follow-up messages at any time, reply STOP.`;\n\nreturn [{\n  json: {\n    templateName: 'AUTHENTIC_CUSTOMER_FEEDBACK_V1',\n    messageText: feedbackMessage,\n    optOutSupported: true,\n    maxRequestsPerCustomer: 1\n  }\n}];"
+      },
+      "id": "node-format-feedback",
+      "name": "Format IS 19000 Compliant Review Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "http://api:5000/api/audit-logs/internal",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "action",
+              "value": "REVIEW_REQUEST_DISPATCH_RUN"
+            },
+            {
+              "name": "entityType",
+              "value": "review_campaign"
+            },
+            {
+              "name": "entityId",
+              "value": "={{ $json.templateName }}"
+            }
+          ]
+        }
+      },
+      "id": "node-audit-review",
+      "name": "Audit Dispatch Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [880, 300]
+    }
+  ],
+  "connections": {
+    "Daily 10:00 AM IST (04:30 UTC)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Eligible Date Criteria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Eligible Date Criteria": {
+      "main": [
+        [
+          {
+            "node": "Format IS 19000 Compliant Review Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format IS 19000 Compliant Review Request": {
+      "main": [
+        [
+          {
+            "node": "Audit Dispatch Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

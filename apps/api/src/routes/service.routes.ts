@@ -6,6 +6,7 @@ import { requireAuth, AuthRequest } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
 import { encryptData, decryptData, hashPhone, hashIp } from '../utils/crypto.js';
 import { logger } from '../utils/logger.js';
+import { dispatchN8nWebhook } from '../utils/webhook.js';
 
 export const serviceRouter = Router();
 
@@ -51,6 +52,17 @@ serviceRouter.post(
       });
 
       await ticket.save();
+
+      // Trigger n8n async automation webhook (Workflow 02: Service request ticketing)
+      dispatchN8nWebhook('webhook/service-request', {
+        ticketId: ticket.ticketId,
+        fullName: ticket.fullName,
+        applianceCategory: ticket.applianceCategory,
+        area: ticket.area,
+        preferredWindow: ticket.preferredWindow,
+        issueDescription: ticket.issueDescription,
+        submittedAt: ticket.createdAt,
+      }).catch(() => {});
 
       res.status(201).json({
         success: true,

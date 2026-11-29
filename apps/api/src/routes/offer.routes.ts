@@ -9,6 +9,7 @@ import { requireAuth, AuthRequest } from '../middleware/auth.js';
 import { validateRequest } from '../middleware/validate.js';
 import { hashIp, decryptData } from '../utils/crypto.js';
 import { logger } from '../utils/logger.js';
+import { dispatchN8nWebhook } from '../utils/webhook.js';
 
 export const offerRouter = Router();
 
@@ -221,6 +222,12 @@ offerRouter.post(
         .createHmac('sha256', ENV.N8N_WEBHOOK_SECRET)
         .update(JSON.stringify(payloadData))
         .digest('hex');
+
+      // Dispatch to n8n broadcast runner
+      dispatchN8nWebhook('webhook/deal-broadcast', {
+        ...payloadData,
+        recipients,
+      }).catch(() => {});
 
       // Audit log the broadcast dispatch
       await AuditLog.create({
