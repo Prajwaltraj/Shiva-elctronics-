@@ -6,9 +6,10 @@ import { LegalDocType } from '@/components/legal/LegalDocumentModal';
 
 interface FooterProps {
   onOpenLegalDoc?: (doc: LegalDocType) => void;
+  onOpenAdmin?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onOpenLegalDoc }) => {
+export const Footer: React.FC<FooterProps> = ({ onOpenLegalDoc, onOpenAdmin }) => {
   const { t, i18n } = useTranslation();
   const isKannada = i18n.language === 'kn';
 
@@ -187,6 +188,17 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLegalDoc }) => {
                 >
                   {t('footer.accessibility')}
                 </button>
+                {onOpenAdmin && (
+                  <>
+                    <span>•</span>
+                    <button
+                      onClick={onOpenAdmin}
+                      className="hover:underline text-muted-foreground hover:text-primary cursor-pointer"
+                    >
+                      Owner Portal
+                    </button>
+                  </>
+                )}
               </li>
             </ul>
           </div>

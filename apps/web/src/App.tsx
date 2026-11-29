@@ -33,12 +33,14 @@ import { OffersSection } from '@/components/sections/OffersSection';
 import { ServiceRequestSection } from '@/components/sections/ServiceRequestSection';
 import { ReviewsSection } from '@/components/sections/ReviewsSection';
 import { LegalDocumentModal, LegalDocType } from '@/components/legal/LegalDocumentModal';
+import { AdminDashboard } from '@/components/admin/AdminDashboard';
 
 export const App: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isKannada = i18n.language === 'kn';
 
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocType | null>(null);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
 
   // Verified brand partners with local showroom distribution
   const verifiedBrands = [
@@ -62,7 +64,7 @@ export const App: React.FC = () => {
       <ScrollProgress />
 
       {/* Main Navigation */}
-      <Navbar />
+      <Navbar onOpenAdmin={() => setIsAdminOpen(true)} />
 
       <main className="flex-1">
         {/* =========================================================================
@@ -495,12 +497,21 @@ export const App: React.FC = () => {
       <QuickDock />
 
       {/* Footer with DPDP statutory & consumer transparency */}
-      <Footer onOpenLegalDoc={(doc) => setActiveLegalDoc(doc)} />
+      <Footer
+        onOpenLegalDoc={(doc) => setActiveLegalDoc(doc)}
+        onOpenAdmin={() => setIsAdminOpen(true)}
+      />
 
       {/* Interactive Legal Document Modal */}
       <LegalDocumentModal
         type={activeLegalDoc}
         onClose={() => setActiveLegalDoc(null)}
+      />
+
+      {/* Showroom Owner Admin Portal & Festive Deal Broadcast Manager */}
+      <AdminDashboard
+        isOpen={isAdminOpen}
+        onClose={() => setIsAdminOpen(false)}
       />
     </div>
   );

@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Phone, MessageCircle, MapPin, Menu, X, ShieldAlert, Sparkles } from 'lucide-react';
+import { Phone, MessageCircle, MapPin, Menu, X, ShieldAlert, Sparkles, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { OWNER_CONFIG } from '@/config/ownerConfig';
 
-export const Navbar: React.FC = () => {
+interface NavbarProps {
+  onOpenAdmin?: () => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ onOpenAdmin }) => {
   const { t, i18n } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -103,6 +107,20 @@ export const Navbar: React.FC = () => {
             {isKannada ? "English" : "ಕನ್ನಡ"}
           </Button>
 
+          {/* Owner Admin Portal Button */}
+          {onOpenAdmin && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onOpenAdmin}
+              className="text-muted-foreground hover:text-primary h-8 px-2"
+              title="Showroom Owner Admin Portal"
+              aria-label="Admin Portal"
+            >
+              <Lock className="h-3.5 w-3.5" />
+            </Button>
+          )}
+
           {/* WhatsApp Direct Action (Zepto/Blinkit frictionless speed) */}
           <a
             href={`https://wa.me/${OWNER_CONFIG.contact.whatsappPhone}?text=${encodeURIComponent(
@@ -179,6 +197,18 @@ export const Navbar: React.FC = () => {
               <ShieldAlert className="h-4 w-4" />
               {t('nav.fraudAdvisory')}
             </a>
+            {onOpenAdmin && (
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenAdmin();
+                }}
+                className="px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground flex items-center gap-2 text-xs font-semibold"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                <span>Showroom Owner Portal</span>
+              </button>
+            )}
           </nav>
 
           <div className="pt-4 border-t space-y-2">

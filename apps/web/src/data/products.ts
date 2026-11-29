@@ -16,6 +16,7 @@ export interface Product {
   featuresKn: string[];
   badge?: string;
   badgeKn?: string;
+  inStock?: boolean;
 }
 
 export const PRODUCTS_CATALOG: Product[] = [
