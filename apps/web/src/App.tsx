@@ -70,16 +70,18 @@ export const App: React.FC = () => {
         {/* =========================================================================
             SECTION 1: HERO (Magic UI RetroGrid + WordRotate + ShimmerButton)
             ========================================================================= */}
-        <section id="home" className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28 border-b">
-          <RetroGrid className="opacity-40" />
+        <section id="home" className="relative overflow-hidden pt-12 pb-20 md:pt-18 md:pb-28 bg-gradient-to-b from-background via-background/95 to-muted/20 dark:from-background dark:via-background/95 dark:to-muted/10 scroll-mt-28">
+          <RetroGrid className="opacity-30 dark:opacity-20" />
 
           <div className="container mx-auto px-4 sm:px-6 relative z-10">
             <div className="max-w-4xl mx-auto text-center space-y-6">
-              {/* Trust Pill / Badge */}
+              {/* Trust Pill & Store Identity Eyebrow */}
               <BlurFade delay={0.05}>
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-primary/20 bg-primary/5 text-primary text-xs sm:text-sm font-semibold mb-2">
-                  <Sparkles className="h-4 w-4 text-accent-gold" />
-                  <span>{t('hero.badge')}</span>
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/25 bg-primary/5 dark:bg-primary/10 text-primary text-xs sm:text-sm font-semibold mb-2 shadow-xs transition-colors">
+                  <Sparkles className="h-4 w-4 text-accent-gold shrink-0" />
+                  <span className="font-extrabold">{isKannada ? OWNER_CONFIG.shop.kannadaName : OWNER_CONFIG.shop.name}</span>
+                  <span className="opacity-40">•</span>
+                  <span className="text-foreground/80 font-medium">{t('hero.badge')}</span>
                 </div>
               </BlurFade>
 
@@ -133,9 +135,9 @@ export const App: React.FC = () => {
                     <Button
                       variant="outline"
                       size="lg"
-                      className="gap-2 border-emerald-600 text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-sm sm:text-base font-semibold h-[48px] px-6 rounded-full"
+                      className="gap-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-sm sm:text-base font-semibold h-[48px] px-6 rounded-full"
                     >
-                      <MessageCircle className="h-4 w-4 text-emerald-600" />
+                      <MessageCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       <span>{t('hero.ctaEnquire')}</span>
                     </Button>
                   </a>
@@ -157,15 +159,15 @@ export const App: React.FC = () => {
               <BlurFade delay={0.25}>
                 <div className="pt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm text-muted-foreground">
                   <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                     <span>{isKannada ? "ಅಧಿಕೃತ ಕಂಪನಿ ಸೀಲ್ಡ್ ಬಾಕ್ಸ್" : "100% Brand Sealed Pack"}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                     <span>{isKannada ? "ಭದ್ರಾವತಿ ಉಚಿತ ವಿತರಣೆ" : "Free Local Doorstep Delivery"}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                     <span>{isKannada ? "ಸ್ಥಳದಲ್ಲೇ ಇಎಂಐ ಅನುಮೋದನೆ" : "Spot 0% EMI Approval"}</span>
                   </div>
                 </div>
@@ -175,31 +177,31 @@ export const App: React.FC = () => {
         </section>
 
         {/* =========================================================================
-            SECTION 2: BRANDS TICKER (Magic UI Marquee)
+            SECTION 2: BRANDS TICKER (Magic UI Marquee - Smooth Side Fades)
             ========================================================================= */}
-        <section className="py-8 bg-muted/40 border-b overflow-hidden">
+        <section className="py-10 bg-gradient-to-b from-muted/20 via-muted/30 to-background dark:from-muted/10 dark:via-muted/20 dark:to-background overflow-hidden relative">
           <div className="container mx-auto px-4 mb-4 text-center">
             <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               {isKannada ? "ಅಧಿಕೃತ ಬ್ರ್ಯಾಂಡ್‌ಗಳ ಸಹಭಾಗಿತ್ವ" : "Authorized Retailer For Leading Electronics Brands"}
             </p>
           </div>
-          <Marquee pauseOnHover className="[--duration:35s]">
+          <Marquee pauseOnHover className="[--duration:35s] [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
             {verifiedBrands.map((brand) => (
               <div
                 key={brand.name}
-                className="flex items-center gap-2.5 px-6 py-2.5 mx-2 rounded-xl bg-background border shadow-xs hover:border-primary/50 transition-colors"
+                className="flex items-center gap-2.5 px-6 py-2.5 mx-2 rounded-xl bg-card border border-border/80 shadow-xs hover:border-primary/50 transition-colors"
               >
                 <span className="font-bold text-base text-foreground tracking-tight">{brand.name}</span>
-                <span className="text-[11px] text-muted-foreground border-l pl-2">{brand.category}</span>
+                <span className="text-[11px] text-muted-foreground border-l border-border/60 pl-2">{brand.category}</span>
               </div>
             ))}
           </Marquee>
         </section>
 
         {/* =========================================================================
-            SECTION 3: TRUST METRICS (Magic UI NumberTicker)
+            SECTION 3: TRUST METRICS (Magic UI NumberTicker - Ambient Glow)
             ========================================================================= */}
-        <section id="trust" className="py-14 border-b bg-background">
+        <section id="trust" className="py-14 bg-gradient-to-b from-background via-background to-muted/20 dark:via-background dark:to-muted/10 relative scroll-mt-24">
           <div className="container mx-auto px-4 sm:px-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
               <div className="p-4 rounded-xl bg-card border shadow-xs space-y-1">
@@ -258,7 +260,7 @@ export const App: React.FC = () => {
         {/* =========================================================================
             SECTION 6: CONSUMER PSYCHOLOGY & THE SHOWROOM ADVANTAGE
             ========================================================================= */}
-        <section className="py-16 md:py-24 border-b bg-muted/20">
+        <section className="py-16 md:py-24 bg-gradient-to-b from-muted/20 via-background to-background dark:from-muted/10 dark:via-background dark:to-background relative">
           <div className="container mx-auto px-4 sm:px-6">
             <div className="max-w-2xl mx-auto text-center mb-12 space-y-3">
               <Badge variant="gold" className="text-xs font-bold">
@@ -337,7 +339,7 @@ export const App: React.FC = () => {
         {/* =========================================================================
             SECTION 9: BEWARE-OF-FRAUD ADVISORY (Crucial Anti-Scam Protection)
             ========================================================================= */}
-        <section id="fraud-advisory" className="py-14 bg-amber-50/60 dark:bg-amber-950/20 border-b">
+        <section id="fraud-advisory" className="py-14 bg-gradient-to-b from-background via-amber-50/40 to-background dark:via-amber-950/20 dark:to-background relative scroll-mt-24">
           <div className="container mx-auto px-4 sm:px-6">
             <div className="max-w-3xl mx-auto rounded-2xl border border-amber-300 dark:border-amber-800 bg-card p-6 sm:p-8 shadow-sm space-y-6">
               <div className="flex items-center gap-3 text-amber-700 dark:text-amber-400">
@@ -385,7 +387,7 @@ export const App: React.FC = () => {
         {/* =========================================================================
             SECTION 10: VISIT & CONTACT (Showroom Landmark, Timings, Both Phones)
             ========================================================================= */}
-        <section id="contact" className="py-16 md:py-24 bg-background">
+        <section id="contact" className="py-16 md:py-24 bg-gradient-to-b from-background via-muted/20 to-background dark:from-background dark:via-muted/10 dark:to-background relative scroll-mt-24">
           <div className="container mx-auto px-4 sm:px-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
               <div className="space-y-6">

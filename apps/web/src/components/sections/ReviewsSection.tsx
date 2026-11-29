@@ -10,7 +10,7 @@ export const ReviewsSection: React.FC = () => {
   const isKannada = i18n.language === 'kn';
 
   return (
-    <section id="reviews" className="py-16 md:py-24 bg-background border-b">
+    <section id="reviews" className="py-16 md:py-24 bg-gradient-to-b from-muted/20 via-background to-background dark:from-muted/10 dark:via-background dark:to-background relative scroll-mt-24">
       <div className="container mx-auto px-4 sm:px-6">
         <div className="max-w-3xl mx-auto text-center space-y-3 mb-12">
           <Badge variant="outline" className="border-primary/30 text-primary font-bold">

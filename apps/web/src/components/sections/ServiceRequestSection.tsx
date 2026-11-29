@@ -56,7 +56,7 @@ export const ServiceRequestSection: React.FC = () => {
   ];
 
   return (
-    <section id="service" className="py-16 md:py-24 bg-muted/30 border-b">
+    <section id="service" className="py-16 md:py-24 bg-gradient-to-b from-background via-emerald-500/[0.02] to-background dark:via-emerald-500/[0.03] relative scroll-mt-24">
       <div className="container mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           {/* Left Column: Local Service Assurance & Numbers */}

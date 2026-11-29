@@ -41,7 +41,7 @@ export const ProductsSection: React.FC = () => {
   };
 
   return (
-    <section id="products" className="py-16 md:py-24 bg-muted/20 border-b">
+    <section id="products" className="py-16 md:py-24 bg-gradient-to-b from-muted/20 via-background to-background dark:from-muted/10 dark:via-background dark:to-background relative scroll-mt-24">
       <div className="container mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="max-w-3xl mx-auto text-center space-y-3 mb-10">

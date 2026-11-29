@@ -21,7 +21,8 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLegalDoc, onOpenAdmin }) =
   };
 
   return (
-    <footer className="border-t bg-muted/30 text-foreground pt-14 pb-24 lg:pb-14">
+    <footer className="relative bg-gradient-to-b from-background via-muted/20 to-muted/40 dark:from-background dark:via-card/50 dark:to-card text-foreground pt-14 pb-24 lg:pb-14 transition-colors duration-300">
+      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
       <div className="container mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
           {/* Col 1: Showroom Profile & Local Anchor */}
