@@ -1,0 +1,92 @@
+version: '3.8'
+
+services:
+  # 1. Web Frontend (Nginx + React 18/19 SPA)
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web
+    container_name: shivas-web
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - shivas-internal
+      - shivas-public
+
+  # 2. Backend REST API (Node.js LTS + Express)
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    container_name: shivas-api
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      - CLIENT_URL=http://localhost:3000
+      - MONGODB_URI=mongodb://mongodb:27017/shivas_electronics
+      - FIELD_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - JWT_SECRET=super_secret_jwt_key_at_least_32_characters_long
+      - SESSION_SECRET=secure_session_secret_16_chars
+      - COOKIE_SECRET=secure_cookie_secret_16_chars
+      - N8N_BASE_URL=http://n8n:5678
+      - N8N_WEBHOOK_SECRET=local_dev_n8n_hmac_secret_32_chars_long
+      - TZ=Asia/Kolkata
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/offers"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      - mongodb
+    networks:
+      - shivas-internal
+
+  # 3. MongoDB (Strict Strict Schemas + TTL Indexes)
+  mongodb:
+    image: mongo:7.0-jammy
+    container_name: shivas-mongo
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Kolkata
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - shivas-internal
+
+  # 4. n8n Automation Engine (Private, Self-Hosted India Region)
+  n8n:
+    image: n8nio/n8n:1.64.0
+    container_name: shivas-n8n
+    restart: unless-stopped
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=change_this_in_production
+      - N8N_WEBHOOK_SECRET=local_dev_n8n_hmac_secret_32_chars_long
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - TZ=Asia/Kolkata
+      - N8N_PORT=5678
+    volumes:
+      - n8n-data:/home/node/.n8n
+    ports:
+      # Bound strictly to loopback 127.0.0.1 for secure local access; never exposed publicly
+      - "127.0.0.1:5678:5678"
+    networks:
+      - shivas-internal
+
+networks:
+  shivas-internal:
+    driver: bridge
+    internal: false
+  shivas-public:
+    driver: bridge
+
+volumes:
+  mongo-data:
+  n8n-data:

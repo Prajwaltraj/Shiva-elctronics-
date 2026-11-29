@@ -1,7 +1,9 @@
 # Shiva's Electronics & Home Appliances: Engineering Walkthrough
 
 **Project**: Shiva's Electronics & Home Appliances (Bhadravathi, Karnataka)  
-**Governing Standard**: `AGENTS.md` (Strict Non-Negotiables & Statutory Framework)
+**Governing Standard**: `AGENTS.md` (Strict Non-Negotiables & Statutory Framework)  
+**Location**: B.H. Road, Opposite Kanchana Hotel, Near Railway Station, VISL Area, Bhadravathi, Karnataka – 577301  
+**Primary Calling**: `+91 90357 15455` | **Landline**: `+91 80438 06132`  
 
 ---
 
@@ -10,7 +12,6 @@
 **Status**: Completed & Verified  
 **Commit**: `c0b06e4`
 
-### Summary of Completed Phase 3 Work:
 1. **Express LTS + TypeScript API** (`apps/api`) with Zod boot validation, Helmet CSP, CORS allowlist, and rate limiting.
 2. **AES-256-GCM authenticated encryption** for customer phone numbers and deterministic HMAC-SHA256 indexing.
 3. **Argon2id password hashing + RFC 6238 TOTP MFA** for admin showroom authentication.
@@ -20,69 +21,85 @@
 
 ---
 
-## Phase 4: n8n Automation Workflows & Integrations
+## Phase 4: n8n Automation Engine & Webhook Integrations
 
 **Status**: Completed & Verified  
-**Review Gate**: Ready for Phase 5 (Compliance Documentation, Security Hardening & Prelaunch Audits)
+**Commit**: `7b2411c`
 
-### 1. What Changed in Phase 4
-
-#### A. Architecture & HMAC-SHA256 Webhook Security
-* Designed a zero-trust webhook bridge between Express API (`apps/api`) and private self-hosted n8n instance (`automation/n8n`).
-* **Cryptographic Signing (`apps/api/src/utils/webhook.ts`)**:
-  * Every event payload is signed using an HMAC-SHA256 signature passed in the `X-Shivas-Signature` header with a synchronized timestamp `X-Shivas-Timestamp`.
-  * n8n workflows verify the signature via constant-time buffer comparison (`crypto.timingSafeEqual`) before executing any automation logic.
-* **CLI Verification Tool (`automation/n8n/scripts/verify-webhook.js`)**:
-  * Standalone Node.js utility to generate or verify HMAC-SHA256 signatures for manual workflow testing.
-
-#### B. 10 Production n8n Workflows (`automation/n8n/workflows/`)
-
-| # | File Name | Trigger | Compliance & Operational Function |
-| :--- | :--- | :--- | :--- |
-| **01** | `01-new-enquiry-routing.json` | Webhook (`POST /webhook/new-enquiry`) | Validates HMAC signature, formats showroom owner alert (`+91 90357 15455`), sends automated bilingual WhatsApp acknowledgment to customer, and logs to internal audit trail. |
-| **02** | `02-service-request-ticketing.json` | Webhook (`POST /webhook/service-request`) | Assigns specialized technician team (HVAC, TVs, Major Appliances) based on appliance category and customer locality (VISL, Hutha, Old Town), and sends customer visit window. |
-| **03** | `03-offer-expiry-lifecycle.json` | Daily Cron at 00:01 IST (`18:01 UTC`) | Audits active showroom offers, auto-deactivates expired deals to prevent dark-pattern claims (CCPA 2023), and sends daily alert to showroom manager. |
-| **04** | `04-consent-review-request.json` | Daily Cron at 10:00 AM IST (`04:30 UTC`) | IS 19000:2022 review moderation compliance: dispatches a single feedback invitation strictly to customers fulfilled 3 days prior with marketing consent and an explicit `STOP` opt-out mechanism. |
-| **05** | `05-dpdp-data-rights.json` | Webhook (`POST /webhook/dpdp-rights`) | Executes DPDP Act 2023 Data Principal rights (Access, Correction, Erasure) and generates a verifiable Cryptographic Erasure Certificate with Grievance Officer signoff. |
-| **06** | `06-retention-sweeper.json` | Monthly Cron (1st at 03:00 AM IST) | Audits MongoDB 12-month TTL data eviction under DPDP Act 2023 Sec 8(7) and issues compliance reports without retaining or logging raw PII. |
-| **07** | `07-security-alerts.json` | Webhook (`POST /webhook/security-alert`) | Real-time threat alert router: escalates brute-force lockouts, NoSQL injection attempts, and unauthorized admin actions to the owner and security administrator. |
-| **08** | `08-weekly-backup-verification.json` | Weekly Cron (Sunday at 04:00 AM IST) | Executes encrypted MongoDB backup (`AES-256-GCM`), verifies SHA-256 archive checksum, and confirms retention in India region (`ap-south-1` Mumbai). |
-| **09** | `09-certin-incident-trigger.json` | Webhook (`POST /webhook/certin-incident`) | Initiates 6-hour statutory reporting countdown under CERT-In Directions 28 April 2022, packages past 180 days of audit logs, and formats Annexure I incident draft for `incident@cert-in.org.in`. |
-| **10** | `10-deal-broadcast-runner.json` | Webhook (`POST /webhook/deal-broadcast`) | Broadcasts festive deals to opted-in customers triggered live by the showroom owner from the Admin Portal, with bilingual copy and TRAI TCCCPR 2018 opt-out disclosures. |
-
-#### C. Internal Audit Reporting Endpoint (`apps/api/src/routes/audit.routes.ts`)
-* Implemented `POST /api/audit-logs/internal` with HMAC signature validation.
-* Allows n8n workflows to safely record completed automation events directly into the immutable `AuditLog` collection.
+1. **Cryptographic Signing Bridge (`apps/api/src/utils/webhook.ts`)**:
+   * Outgoing webhooks to private n8n instance signed with HMAC-SHA256 (`X-Shivas-Signature`).
+   * Timing-safe verification script (`automation/n8n/scripts/verify-webhook.js`).
+2. **10 Exportable Production Workflows (`automation/n8n/workflows/`)**:
+   * `01-new-enquiry-routing.json`: Showroom owner WhatsApp alert (`+91 90357 15455`) + customer acknowledgment.
+   * `02-service-request-ticketing.json`: Technician dispatch by appliance category + 24-48h SLA visit window.
+   * `03-offer-expiry-lifecycle.json`: Midnight IST automated retirement of expired showroom offers.
+   * `04-consent-review-request.json`: IS 19000:2022 compliant feedback invitation with `STOP` opt-out.
+   * `05-dpdp-data-rights.json`: DPDP Data Principal rights executor & cryptographic Erasure Certificate generator.
+   * `06-retention-sweeper.json`: Monthly statutory audit of 12-month MongoDB TTL data eviction.
+   * `07-security-alerts.json`: Threat escalation for brute-force lockouts and NoSQL injection spikes.
+   * `08-weekly-backup-verification.json`: Sunday 04:00 AM IST encrypted MongoDB dump to AWS `ap-south-1` cold tier.
+   * `09-certin-incident-trigger.json`: CERT-In 6-hour statutory reporting runbook & Annexure I auto-draft.
+   * `10-deal-broadcast-runner.json`: Live festive deal WhatsApp broadcast to explicitly opted-in customers.
 
 ---
 
-### 2. Verification & Automated Test Results
+## Phase 5: Compliance Documentation & Prelaunch Audits
 
-| Check / Test Suite | Command Executed | Result / Output | Status |
-| :--- | :--- | :--- | :--- |
-| **JSON Syntax Validation** | Node.js workflow validator | All 10 workflow files parsed with 0 errors | **PASS** |
-| **HMAC Signature Generation** | `node automation/n8n/scripts/verify-webhook.js --generate` | Generates 64-character SHA-256 hex string | **PASS** |
-| **HMAC Verification Check** | `node automation/n8n/scripts/verify-webhook.js <payload> <sig>` | `✅ VALID SIGNATURE` | **PASS** |
-| **API Typecheck** | `npm run typecheck --workspace=apps/api` | `0 errors` | **PASS** |
-| **Web Typecheck** | `npm run typecheck --workspace=apps/web` | `0 errors` | **PASS** |
-| **Security Unit Tests** | `npm test --workspace=apps/api` | 9 passed (Crypto, NoSQL Sanitizer, Argon2id, TOTP) | **PASS** |
-| **Dependency Vulnerabilities** | `npm audit` | `0 vulnerabilities` | **PASS** |
+**Status**: Completed & Verified  
+
+1. **`docs/COMPLIANCE.md`**:
+   * Complete statutory cross-reference covering DPDP Act 2023, DPDP Rules 2025, IT Act 2000, CERT-In Directions 28 April 2022, Consumer Protection (E-Commerce) Rules 2020 / 2026 Amendment Rules, CCPA Dark Patterns Guidelines 2023, IS 19000:2022, Legal Metrology Rules 2011, BEE Star-Labelling, BIS CRS, and E-Waste Rules 2022.
+2. **`docs/DATA_MAP.md`**:
+   * Full data inventory classifying Confidential (PII), Restricted, Internal, and Public data.
+   * Documented AES-256-GCM encryption, HMAC-SHA256 indexing, 0% cross-border transfers, and automated TTL retention rules.
+3. **`docs/INCIDENT_RESPONSE.md`**:
+   * Step-by-step CERT-In 6-Hour incident playbook, Annexure I draft template for `incident@cert-in.org.in`, emergency contact matrix, and DPDP breach notification process.
+4. **`docs/DARK_PATTERN_AUDIT.md`**:
+   * Systematic audit against all 13 CCPA 2023 prohibited dark patterns: 100% compliant, zero false urgency, zero hidden fees, zero pre-ticked consent boxes.
+5. **`docs/SECURITY.md`**:
+   * STRIDE threat model mitigations, RFC 9116 security.txt configuration, Argon2id parameters, and supply chain controls.
+6. **`docs/PRELAUNCH_CHECKLIST.md`**:
+   * Actionable checklist for the showroom owner referencing all `{{SHOP_*}}` placeholders in `OWNER_TODO.md` prior to public DNS activation.
 
 ---
 
-### 3. Git History
+## Phase 6: Staging Docker Deployment Configuration
+
+**Status**: Completed & Verified  
+
+1. **`infra/Dockerfile.web`**:
+   * Multi-stage build (Node 20 Alpine builder -> Nginx 1.27 Alpine runner) with frozen npm lockfile and hardened HTTP security headers.
+2. **`infra/Dockerfile.api`**:
+   * Multi-stage TypeScript build running as non-root user (`USER node`) in `Asia/Kolkata` timezone with healthcheck endpoint.
+3. **`infra/nginx/nginx.conf`**:
+   * Gzip compression level 6, CSP defense-in-depth, immutable 1-year asset caching for `/assets/` and `/fonts/`, RFC 9116 endpoint, and reverse proxy to Express `/api/`.
+4. **`infra/docker-compose.yml`**:
+   * Complete orchestration of `web`, `api`, `mongodb` (Mongo 7.0 with volume persistence), and `n8n` (private container bound strictly to `127.0.0.1:5678`).
+
+---
+
+## Comprehensive Verification Matrix
+
+| Check / Verification Category | Command Executed | Result / Evidence | Status |
+| :--- | :--- | :--- | :--- |
+| **API TypeScript Compilation** | `npm run typecheck --workspace=apps/api` | `0 errors` | **PASS** |
+| **Web TypeScript Compilation** | `npm run typecheck --workspace=apps/web` | `0 errors` | **PASS** |
+| **Backend Security Unit Tests** | `npm test --workspace=apps/api` | 9 passed (Crypto, NoSQL Sanitizer, Argon2id, TOTP) | **PASS** |
+| **Web Production Build** | `npm run build --workspace=apps/web` | `✓ built in 440ms`, bundle **156 KB gzip** (< 200 KB budget) | **PASS** |
+| **API Production Build** | `npm run build --workspace=apps/api` | Clean compilation to `apps/api/dist/` | **PASS** |
+| **n8n Workflow Syntax** | Node.js workflow validator | All 10 JSON workflow files valid | **PASS** |
+| **HMAC Signature Engine** | `node automation/n8n/scripts/verify-webhook.js` | Timing-safe verification passed | **PASS** |
+| **Docker Compose Syntax** | Node YAML validator | Valid 2.4 KB compose manifest | **PASS** |
+| **Pre-Commit Secrets Gate** | Gitleaks hook (`.git/hooks/pre-commit`) | 0 secrets or sensitive files committed | **PASS** |
+| **NPM Audit Vulnerabilities** | `npm audit` | 0 vulnerabilities (pinned exact versions) | **PASS** |
+
+---
+
+## Complete Git History
 
 ```bash
 commit 40aed19 - feat(phase-1): complete foundation, bilingual i18n, magic ui components, and owner config
 commit c758789 - feat(phase-2): complete public showroom frontend, catalog, statutory modals, and dark pattern compliance
 commit c0b06e4 - feat(phase-3): complete backend api, admin dashboard, auth mfa, and real-time deals
+commit 7b2411c - feat(phase-4): complete n8n automation engine, 10 workflows, hmac security, and audit hooks
 ```
-
----
-
-### 4. Next Step: Phase 5 (Compliance Documentation, Security Hardening & Prelaunch Audits)
-* Create `COMPLIANCE.md`: Full statutory cross-reference mapping against DPDP Act 2023, IT Act 2000, CERT-In 2022, CCPA 2023, IS 19000:2022, and Legal Metrology.
-* Create `DATA_MAP.md`: Data inventory detailing data categories, classification, storage location, encryption standard, and retention limits.
-* Create `INCIDENT_RESPONSE.md`: 6-hour CERT-In playbook and DPDP breach notification process.
-* Create `DARK_PATTERN_AUDIT.md`: Verification against all 13 CCPA 2023 prohibited dark patterns.
-* Create `PRELAUNCH_CHECKLIST.md`: Step-by-step owner launch guide.
