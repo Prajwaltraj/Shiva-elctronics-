@@ -2,10 +2,22 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Phone, MapPin, Mail, ShieldCheck, Instagram, ExternalLink, Clock, AlertTriangle } from 'lucide-react';
 import { OWNER_CONFIG } from '@/config/ownerConfig';
+import { LegalDocType } from '@/components/legal/LegalDocumentModal';
 
-export const Footer: React.FC = () => {
+interface FooterProps {
+  onOpenLegalDoc?: (doc: LegalDocType) => void;
+}
+
+export const Footer: React.FC<FooterProps> = ({ onOpenLegalDoc }) => {
   const { t, i18n } = useTranslation();
   const isKannada = i18n.language === 'kn';
+
+  const handleLegalClick = (e: React.MouseEvent, doc: LegalDocType) => {
+    e.preventDefault();
+    if (onOpenLegalDoc) {
+      onOpenLegalDoc(doc);
+    }
+  };
 
   return (
     <footer className="border-t bg-muted/30 text-foreground pt-14 pb-24 lg:pb-14">
@@ -134,13 +146,47 @@ export const Footer: React.FC = () => {
                 <span>{OWNER_CONFIG.compliance.eWasteRecyclingPartner}</span>
               </li>
               <li className="pt-2 flex flex-wrap gap-2 text-primary font-medium">
-                <a href="#privacy-policy" className="hover:underline">{t('footer.privacy')}</a>
+                <button
+                  onClick={(e) => handleLegalClick(e, 'privacy')}
+                  className="hover:underline text-primary cursor-pointer"
+                >
+                  {t('footer.privacy')}
+                </button>
                 <span>•</span>
-                <a href="#terms-of-service" className="hover:underline">{t('footer.terms')}</a>
+                <button
+                  onClick={(e) => handleLegalClick(e, 'terms')}
+                  className="hover:underline text-primary cursor-pointer"
+                >
+                  {t('footer.terms')}
+                </button>
                 <span>•</span>
-                <a href="#seller-info" className="hover:underline">{t('footer.sellerInfo')}</a>
+                <button
+                  onClick={(e) => handleLegalClick(e, 'seller-info')}
+                  className="hover:underline text-primary cursor-pointer"
+                >
+                  {t('footer.sellerInfo')}
+                </button>
                 <span>•</span>
-                <a href="#grievance" className="hover:underline">{t('footer.grievance')}</a>
+                <button
+                  onClick={(e) => handleLegalClick(e, 'grievance')}
+                  className="hover:underline text-primary cursor-pointer"
+                >
+                  {t('footer.grievance')}
+                </button>
+                <span>•</span>
+                <button
+                  onClick={(e) => handleLegalClick(e, 'e-waste')}
+                  className="hover:underline text-primary cursor-pointer"
+                >
+                  {t('footer.eWaste')}
+                </button>
+                <span>•</span>
+                <button
+                  onClick={(e) => handleLegalClick(e, 'accessibility')}
+                  className="hover:underline text-primary cursor-pointer"
+                >
+                  {t('footer.accessibility')}
+                </button>
               </li>
             </ul>
           </div>

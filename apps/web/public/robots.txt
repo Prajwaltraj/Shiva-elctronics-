@@ -1,0 +1,7 @@
+# robots.txt for Shiva's Electronics & Home Appliances
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://shivaselectronics.in/sitemap.xml

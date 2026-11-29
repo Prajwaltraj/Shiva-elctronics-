@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Phone,
@@ -12,8 +12,6 @@ import {
   AlertTriangle,
   Sparkles,
   CheckCircle2,
-  ChevronRight,
-  ArrowRight,
   Store,
 } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
@@ -23,8 +21,6 @@ import { ScrollProgress } from '@/components/magicui/scroll-progress';
 import { ShimmerButton } from '@/components/magicui/shimmer-button';
 import { WordRotate } from '@/components/magicui/word-rotate';
 import { Marquee } from '@/components/magicui/marquee';
-import { MagicCard } from '@/components/magicui/magic-card';
-import { BorderBeam } from '@/components/magicui/border-beam';
 import { NumberTicker } from '@/components/magicui/number-ticker';
 import { BlurFade } from '@/components/magicui/blur-fade';
 import { RetroGrid } from '@/components/magicui/retro-grid';
@@ -32,10 +28,17 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { OWNER_CONFIG } from '@/config/ownerConfig';
+import { ProductsSection } from '@/components/sections/ProductsSection';
+import { OffersSection } from '@/components/sections/OffersSection';
+import { ServiceRequestSection } from '@/components/sections/ServiceRequestSection';
+import { ReviewsSection } from '@/components/sections/ReviewsSection';
+import { LegalDocumentModal, LegalDocType } from '@/components/legal/LegalDocumentModal';
 
 export const App: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isKannada = i18n.language === 'kn';
+
+  const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocType | null>(null);
 
   // Verified brand partners with local showroom distribution
   const verifiedBrands = [
@@ -66,7 +69,6 @@ export const App: React.FC = () => {
             SECTION 1: HERO (Magic UI RetroGrid + WordRotate + ShimmerButton)
             ========================================================================= */}
         <section id="home" className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28 border-b">
-          {/* Subtle Ambient Background Grid (Lazy/Low-Power Safe) */}
           <RetroGrid className="opacity-40" />
 
           <div className="container mx-auto px-4 sm:px-6 relative z-10">
@@ -107,7 +109,6 @@ export const App: React.FC = () => {
               {/* Primary Actions: Visit Showroom + WhatsApp Enquiry + Direct Calling */}
               <BlurFade delay={0.2}>
                 <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-4">
-                  {/* Primary Magic UI Shimmer Button */}
                   <a href="#contact">
                     <ShimmerButton
                       shimmerColor="#f59e0b"
@@ -118,7 +119,6 @@ export const App: React.FC = () => {
                     </ShimmerButton>
                   </a>
 
-                  {/* Secondary WhatsApp Action (Zepto/Blinkit Instant Speed) */}
                   <a
                     href={`https://wa.me/${OWNER_CONFIG.contact.whatsappPhone}?text=${encodeURIComponent(
                       isKannada
@@ -138,7 +138,6 @@ export const App: React.FC = () => {
                     </Button>
                   </a>
 
-                  {/* Direct Phone Call Button */}
                   <a href={`tel:${OWNER_CONFIG.contact.primaryPhone}`}>
                     <Button
                       variant="ghost"
@@ -245,199 +244,30 @@ export const App: React.FC = () => {
         </section>
 
         {/* =========================================================================
-            SECTION 4: CATEGORIES BENTO GRID (Magic UI MagicCard + BorderBeam)
+            SECTION 4: PRODUCTS & APPLIANCE SHOWCASE (Filterable & Spec Cards)
             ========================================================================= */}
-        <section id="products" className="py-16 md:py-24 border-b bg-muted/20">
-          <div className="container mx-auto px-4 sm:px-6">
-            <div className="max-w-2xl mx-auto text-center mb-12 space-y-3">
-              <Badge variant="outline" className="border-primary/30 text-primary font-bold">
-                {t('categories.badge')}
-              </Badge>
-              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
-                {t('categories.title')}
-              </h2>
-              <p className="text-muted-foreground text-sm sm:text-base">
-                {t('categories.subtitle')}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Card 1: Smart TVs (Featured Hero with BorderBeam) */}
-              <div className="md:col-span-2">
-                <MagicCard className="p-6 sm:p-8 bg-card border border-primary/20">
-                  <BorderBeam size={250} duration={12} colorFrom="#c0153b" colorTo="#f59e0b" />
-                  <div className="flex flex-col justify-between h-full space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <Badge variant="gold" className="text-xs font-bold">POPULAR IN BHADRAVATHI</Badge>
-                        <span className="text-xs font-semibold text-muted-foreground">32" - 75" Available</span>
-                      </div>
-                      <h3 className="text-xl sm:text-2xl font-bold text-foreground">
-                        {t('categories.tvs')}
-                      </h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed">
-                        {t('categories.tvsDesc')}
-                      </p>
-                    </div>
-
-                    <div className="pt-4 flex flex-wrap items-center justify-between gap-4 border-t">
-                      <div className="text-xs text-muted-foreground">
-                        <span className="font-semibold text-foreground">Brands: </span>
-                        <span>Sony Bravia, LG OLED, Samsung Crystal 4K, Mi</span>
-                      </div>
-                      <a
-                        href={`https://wa.me/${OWNER_CONFIG.contact.whatsappPhone}?text=${encodeURIComponent(
-                          isKannada
-                            ? "ನಮಸ್ಕಾರ, ನಾನು ಶೋರೂಂನಲ್ಲಿ ಟಿವಿ ಮಾದರಿಗಳು ಮತ್ತು ಕೊಡುಗೆಗಳನ್ನು ನೋಡಲು ಬಯಸುತ್ತೇನೆ."
-                            : "Hi, I would like to enquire about Smart TV models and current in-store showroom pricing."
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <Button size="sm" className="gap-1 font-semibold">
-                          <span>{isKannada ? "ಬೆಲೆ ವಿಚಾರಿಸಿ" : "Ask Showroom Price"}</span>
-                          <ArrowRight className="h-4 w-4" />
-                        </Button>
-                      </a>
-                    </div>
-                  </div>
-                </MagicCard>
-              </div>
-
-              {/* Card 2: Refrigerators */}
-              <div>
-                <MagicCard className="p-6 bg-card">
-                  <div className="flex flex-col justify-between h-full space-y-4">
-                    <div className="space-y-2">
-                      <Badge variant="outline" className="text-xs">COOLING & FRESHNESS</Badge>
-                      <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                        {t('categories.refrigerators')}
-                      </h3>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        {t('categories.refrigeratorsDesc')}
-                      </p>
-                    </div>
-                    <div className="pt-4 border-t flex items-center justify-between">
-                      <span className="text-xs font-semibold text-emerald-600">Up to 5-Star BEE</span>
-                      <a
-                        href={`https://wa.me/${OWNER_CONFIG.contact.whatsappPhone}?text=${encodeURIComponent("Enquiring about Refrigerator models at Shiva's Electronics.")}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
-                      >
-                        <span>Details</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </MagicCard>
-              </div>
-
-              {/* Card 3: Washing Machines */}
-              <div>
-                <MagicCard className="p-6 bg-card">
-                  <div className="flex flex-col justify-between h-full space-y-4">
-                    <div className="space-y-2">
-                      <Badge variant="outline" className="text-xs">FABRIC CARE</Badge>
-                      <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                        {t('categories.washers')}
-                      </h3>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        {t('categories.washersDesc')}
-                      </p>
-                    </div>
-                    <div className="pt-4 border-t flex items-center justify-between">
-                      <span className="text-xs font-semibold text-primary">Free Installation Support</span>
-                      <a
-                        href={`https://wa.me/${OWNER_CONFIG.contact.whatsappPhone}?text=${encodeURIComponent("Enquiring about Washing Machines at Shiva's Electronics.")}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
-                      >
-                        <span>Details</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </MagicCard>
-              </div>
-
-              {/* Card 4: Inverter Air Conditioners */}
-              <div>
-                <MagicCard className="p-6 bg-card">
-                  <div className="flex flex-col justify-between h-full space-y-4">
-                    <div className="space-y-2">
-                      <Badge variant="outline" className="text-xs">SUMMER COMFORT</Badge>
-                      <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                        {t('categories.acs')}
-                      </h3>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        {t('categories.acsDesc')}
-                      </p>
-                    </div>
-                    <div className="pt-4 border-t flex items-center justify-between">
-                      <span className="text-xs font-semibold text-emerald-600">100% Copper Condenser</span>
-                      <a
-                        href={`https://wa.me/${OWNER_CONFIG.contact.whatsappPhone}?text=${encodeURIComponent("Enquiring about Air Conditioners at Shiva's Electronics.")}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
-                      >
-                        <span>Details</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </MagicCard>
-              </div>
-
-              {/* Card 5: Kitchen Tech & Purifiers */}
-              <div>
-                <MagicCard className="p-6 bg-card">
-                  <div className="flex flex-col justify-between h-full space-y-4">
-                    <div className="space-y-2">
-                      <Badge variant="outline" className="text-xs">KITCHEN APPLIANCES</Badge>
-                      <h3 className="text-lg sm:text-xl font-bold text-foreground">
-                        {t('categories.kitchen')}
-                      </h3>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        {t('categories.kitchenDesc')}
-                      </p>
-                    </div>
-                    <div className="pt-4 border-t flex items-center justify-between">
-                      <span className="text-xs font-semibold text-foreground">Philips, Bajaj, Prestige</span>
-                      <a
-                        href={`https://wa.me/${OWNER_CONFIG.contact.whatsappPhone}?text=${encodeURIComponent("Enquiring about Kitchen Appliances at Shiva's Electronics.")}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
-                      >
-                        <span>Details</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </MagicCard>
-              </div>
-            </div>
-          </div>
-        </section>
+        <ProductsSection />
 
         {/* =========================================================================
-            SECTION 5: CONSUMER PSYCHOLOGY & TRUST ADVANTAGES (Amazon/Reliance Digital)
+            SECTION 5: LIVE SHOWROOM OFFERS (Valid Dates & Transparent Terms)
             ========================================================================= */}
-        <section className="py-16 md:py-24 border-b bg-background">
+        <OffersSection />
+
+        {/* =========================================================================
+            SECTION 6: CONSUMER PSYCHOLOGY & THE SHOWROOM ADVANTAGE
+            ========================================================================= */}
+        <section className="py-16 md:py-24 border-b bg-muted/20">
           <div className="container mx-auto px-4 sm:px-6">
             <div className="max-w-2xl mx-auto text-center mb-12 space-y-3">
               <Badge variant="gold" className="text-xs font-bold">
                 {isKannada ? "ಶೋರೂಂ ಖರೀದಿಯ ವಿಶೇಷ ಲಾಭಗಳು" : "The Showroom Advantage"}
               </Badge>
-              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
                 {isKannada
                   ? "ಆನ್‌ಲೈನ್ ಸಾಗಾಣಿಕಾ ಹಾನಿಯಿಲ್ಲದೆ ನೆಮ್ಮದಿಯಿಂದ ಖರೀದಿಸಿ"
                   : "Why Buying In-Store Beats Online Transit Risks"}
               </h2>
-              <p className="text-muted-foreground text-sm sm:text-base">
+              <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
                 {isKannada
                   ? "ಶೋರೂಂನಲ್ಲಿ ಕಣ್ಣೆದುರೇ ಪರೀಕ್ಷಿಸಿ, ಖಚಿತ ಕಂಪನಿ ಸೀಲ್ ಪರಿಶೀಲಿಸಿ, ಸ್ಥಳೀಯ ಭದ್ರಾವತಿ ಭರವಸೆಯೊಂದಿಗೆ ಮನೆಗೆ ತನ್ನಿ."
                   : "Experience genuine sealed products opened and tested before your eyes, backed by real local people."}
@@ -459,7 +289,7 @@ export const App: React.FC = () => {
                 };
 
                 return (
-                  <Card key={item.id} className="border shadow-xs hover:border-primary/40 transition-all">
+                  <Card key={item.id} className="border shadow-xs hover:border-primary/40 transition-all bg-card">
                     <CardContent className="p-6 space-y-3">
                       <div className="p-3 rounded-xl bg-primary/10 w-fit">
                         {getIcon()}
@@ -477,13 +307,13 @@ export const App: React.FC = () => {
             </div>
 
             {/* Instant Finance Partners strip */}
-            <div className="mt-12 p-6 rounded-2xl bg-muted/40 border text-center space-y-3">
+            <div className="mt-12 p-6 rounded-2xl bg-background border text-center space-y-3 shadow-xs">
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {isKannada ? "ಸುಲಭ 0% ಬಡ್ಡಿ ರಹಿತ ಕಂತುಗಳ ಸೌಲಭ್ಯ (Spot EMI Partners)" : "Instant 0% Easy EMI Finance Partners"}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 {OWNER_CONFIG.conversionHooks.financePartners.map((partner) => (
-                  <Badge key={partner} variant="outline" className="px-3 py-1 font-semibold text-xs sm:text-sm bg-background">
+                  <Badge key={partner} variant="outline" className="px-3 py-1 font-semibold text-xs sm:text-sm bg-muted/30">
                     {partner}
                   </Badge>
                 ))}
@@ -493,7 +323,17 @@ export const App: React.FC = () => {
         </section>
 
         {/* =========================================================================
-            SECTION 6: BEWARE-OF-FRAUD ADVISORY (Crucial Local Anti-Scam Protection)
+            SECTION 7: AFTER-SALES SERVICE & INSTALLATION REQUESTS
+            ========================================================================= */}
+        <ServiceRequestSection />
+
+        {/* =========================================================================
+            SECTION 8: IS 19000:2022 VERIFIED CUSTOMER REVIEWS
+            ========================================================================= */}
+        <ReviewsSection />
+
+        {/* =========================================================================
+            SECTION 9: BEWARE-OF-FRAUD ADVISORY (Crucial Anti-Scam Protection)
             ========================================================================= */}
         <section id="fraud-advisory" className="py-14 bg-amber-50/60 dark:bg-amber-950/20 border-b">
           <div className="container mx-auto px-4 sm:px-6">
@@ -541,7 +381,7 @@ export const App: React.FC = () => {
         </section>
 
         {/* =========================================================================
-            SECTION 7: VISIT & CONTACT (Showroom Landmark, Timings, Both Phones)
+            SECTION 10: VISIT & CONTACT (Showroom Landmark, Timings, Both Phones)
             ========================================================================= */}
         <section id="contact" className="py-16 md:py-24 bg-background">
           <div className="container mx-auto px-4 sm:px-6">
@@ -550,7 +390,7 @@ export const App: React.FC = () => {
                 <Badge variant="outline" className="border-primary/30 text-primary font-bold">
                   {isKannada ? "ಶೋರೂಂ ಭೇಟಿ" : "Visit Showroom"}
                 </Badge>
-                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
                   {isKannada
                     ? "ಭದ್ರಾವತಿಯ ಬಿ.ಎಚ್. ರಸ್ತೆಯಲ್ಲಿರುವ ನಮ್ಮ ಶೋರೂಂಗೆ ಬನ್ನಿ"
                     : "Experience The Appliances In Person On B.H. Road"}
@@ -655,7 +495,13 @@ export const App: React.FC = () => {
       <QuickDock />
 
       {/* Footer with DPDP statutory & consumer transparency */}
-      <Footer />
+      <Footer onOpenLegalDoc={(doc) => setActiveLegalDoc(doc)} />
+
+      {/* Interactive Legal Document Modal */}
+      <LegalDocumentModal
+        type={activeLegalDoc}
+        onClose={() => setActiveLegalDoc(null)}
+      />
     </div>
   );
 };
