@@ -1,0 +1,83 @@
+{
+  "nav": {
+    "home": "Home",
+    "products": "Products & Appliances",
+    "offers": "Showroom Offers",
+    "service": "Service & Installation",
+    "about": "Why Shiva's",
+    "reviews": "Customer Reviews",
+    "contact": "Visit & Contact",
+    "fraudAdvisory": "Beware of Fraud",
+    "callNow": "Call Showroom",
+    "whatsapp": "WhatsApp Enquiry",
+    "directions": "Get Directions"
+  },
+  "hero": {
+    "badge": "Bhadravathi's Authorized Electronics Destination",
+    "titlePrefix": "Upgrade Your Home With",
+    "titleWords": ["Smart 4K TVs", "Inverter Refrigerators", "Front-Load Washers", "5-Star ACs", "Kitchen Appliances"],
+    "subtitle": "Experience Karnataka's trusted home appliances in person. Authentic manufacturer warranty, 0% instant EMI, and honest showroom pricing on B.H. Road, Bhadravathi.",
+    "ctaVisit": "Visit Showroom Today",
+    "ctaEnquire": "Instant WhatsApp Enquiry",
+    "callStore": "Call Store Directly"
+  },
+  "trust": {
+    "title": "Why Bhadravathi Shops at Shiva's",
+    "subtitle": "Personal service, genuine brand guarantees, and zero delivery transit risks.",
+    "yearsInBusiness": "14+ Years",
+    "yearsInBusinessLabel": "Serving Shivamogga & Bhadravathi",
+    "verifiedAppliances": "500+ Models",
+    "verifiedAppliancesLabel": "Ready for In-Store Demo",
+    "happyHomes": "10,000+",
+    "happyHomesLabel": "Happy Local Households",
+    "brandAuthorized": "100%",
+    "brandAuthorizedLabel": "Genuine Brand Warranty"
+  },
+  "categories": {
+    "badge": "Showroom Categories",
+    "title": "Explore Top Appliances For Every Room",
+    "subtitle": "Touch, test, and compare latest models live in our showroom.",
+    "tvs": "Smart LED & OLED TVs",
+    "tvsDesc": "From 32-inch bedrooms to 75-inch home theatres with Dolby Atmos sound.",
+    "refrigerators": "Inverter Refrigerators",
+    "refrigeratorsDesc": "Single door, double door, and frost-free cooling from LG, Samsung, Whirlpool.",
+    "washers": "Washing Machines",
+    "washersDesc": "Top-load, front-load, and semi-automatic with quick wash and steam hygiene.",
+    "acs": "Inverter Air Conditioners",
+    "acsDesc": "1-ton to 2-ton copper condenser ACs with high energy efficiency ratings.",
+    "kitchen": "Kitchen & Cooking Tech",
+    "kitchenDesc": "Heavy-duty mixer grinders, induction stoves, air fryers, and water purifiers."
+  },
+  "offers": {
+    "badge": "Festival & Seasonal Deals",
+    "title": "Current In-Store Showroom Schemes",
+    "subtitle": "Transparent offers with clear validity dates and no hidden conditions.",
+    "validUntil": "Valid through",
+    "enquireOffer": "Claim at Showroom",
+    "termsApply": "*Conditions apply. Visit store for live stock."
+  },
+  "fraud": {
+    "badge": "Consumer Alert",
+    "title": "Beware of Fake Payment Links & UPI Scams",
+    "subtitle": "Protect yourself from fraudsters impersonating Shiva's Electronics.",
+    "rule1Title": "Never Pay Before Visiting",
+    "rule1Desc": "We do not request advance booking tokens or token amounts through random links.",
+    "rule2Title": "Never Share OTPs or CVVs",
+    "rule2Desc": "Our staff will never call asking for debit card OTPs, credit card numbers, or PINs.",
+    "rule3Title": "Verify Official VPA / UPI ID",
+    "rule3Desc": "Verify payments only to our registered official counter QR code in store."
+  },
+  "footer": {
+    "legalName": "Shiva's Electronics & Home Appliances",
+    "addressTitle": "Showroom Location",
+    "timingsTitle": "Showroom Timings",
+    "statutoryTitle": "Consumer Transparency & Legal",
+    "privacy": "Privacy Notice (DPDP)",
+    "terms": "Terms of Service",
+    "grievance": "Grievance Redressal",
+    "sellerInfo": "Seller Information",
+    "eWaste": "E-Waste Recycling",
+    "accessibility": "Accessibility Statement",
+    "allRightsReserved": "All rights reserved. Regulated under Consumer Protection (E-Commerce) Rules and DPDP Act 2023."
+  }
+}

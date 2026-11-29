@@ -1,0 +1,17 @@
+# Gitleaks Configuration for Shiva's Electronics & Home Appliances
+title = "Shivas Electronics Secret Detection"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow placeholders in config and docs"
+paths = [
+  '''OWNER_TODO\.md''',
+  '''\.env\.example''',
+  '''implementation_plan\.md'''
+]
+regexes = [
+  '''\{\{SHOP_[A-Z_]+\}\}''',
+  '''\{\{GRIEVANCE_[A-Z_]+\}\}'''
+]
