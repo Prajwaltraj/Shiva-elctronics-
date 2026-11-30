@@ -10,7 +10,8 @@ export async function dispatchN8nWebhook(
   endpointPath: string,
   payload: Record<string, unknown>
 ): Promise<boolean> {
-  const url = `${ENV.N8N_BASE_URL.replace(/\/$/, '')}/${endpointPath.replace(/^\//, '')}`;
+  const baseUrl = process.env.N8N_URL || ENV.N8N_BASE_URL;
+  const url = `${baseUrl.replace(/\/$/, '')}/${endpointPath.replace(/^\//, '')}`;
   const timestamp = new Date().toISOString();
   const bodyString = JSON.stringify({ ...payload, timestamp });
   const signature = crypto

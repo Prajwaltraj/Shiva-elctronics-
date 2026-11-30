@@ -16,6 +16,12 @@ export default defineConfig({
   server: {
     port: 3000,
     host: true,
+    proxy: {
+      '/api': {
+        target: process.env.API_URL || 'http://localhost:5000',
+        changeOrigin: true,
+      },
+    },
   },
   build: {
     target: 'es2020',

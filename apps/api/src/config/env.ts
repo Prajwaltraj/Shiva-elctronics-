@@ -6,7 +6,8 @@ dotenv.config();
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.string().default('5000').transform(Number),
-  CLIENT_URL: z.string().default('http://localhost:3000'),
+  CLIENT_URL: z.string().default(process.env.WEB_URL || 'http://localhost:3000'),
+  WEB_URL: z.string().optional().default(process.env.WEB_URL || ''),
   MONGODB_URI: z.string().default('mongodb://localhost:27017/shivas_electronics'),
   
   // 32-byte hex key for AES-256-GCM field encryption

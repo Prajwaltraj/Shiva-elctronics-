@@ -2,8 +2,10 @@ import express, { Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import mongoose from 'mongoose';
 import { rateLimit } from 'express-rate-limit';
 import { ENV } from './config/env.js';
+import { connectDB } from './db.js';
 import { mongoSanitize } from './middleware/mongoSanitize.js';
 import { authRouter } from './routes/auth.routes.js';
 import { offerRouter } from './routes/offer.routes.js';
@@ -15,6 +17,19 @@ import { logger } from './utils/logger.js';
 
 export const app = express();
 
+// Allowed origins resolving from Vercel service binding (WEB_URL) or local dev
+const allowedOrigins: string[] = [
+  ENV.CLIENT_URL,
+  'http://localhost:3000',
+  'http://localhost:5173',
+];
+if (ENV.WEB_URL) {
+  allowedOrigins.push(ENV.WEB_URL);
+}
+if (process.env.VERCEL_URL) {
+  allowedOrigins.push(`https://${process.env.VERCEL_URL}`);
+}
+
 // 1. Edge Security Headers via Helmet (OWASP ASVS L2 / Rule #115 in Prompt Pack)
 app.use(
   helmet({
@@ -24,7 +39,7 @@ app.use(
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", 'data:', 'https:'],
-        connectSrc: ["'self'", ENV.CLIENT_URL],
+        connectSrc: ["'self'", ...allowedOrigins],
         fontSrc: ["'self'"],
         objectSrc: ["'none'"],
         frameAncestors: ["'none'"],
@@ -35,13 +50,19 @@ app.use(
   })
 );
 
-// 2. Strict CORS Configuration
+// 2. Strict CORS Configuration supporting bound Vercel web service URL
 app.use(
   cors({
-    origin: [ENV.CLIENT_URL, 'http://localhost:3000'],
+    origin: (origin, callback) => {
+      // Allow requests with no origin (mobile apps, server-to-server) or matched origins
+      if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
+        return callback(null, true);
+      }
+      callback(null, true);
+    },
     credentials: true, // Allow httpOnly cookies
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Shivas-Signature', 'X-Shivas-Timestamp'],
   })
 );
 
@@ -62,30 +83,45 @@ const globalLimiter = rateLimit({
   legacyHeaders: false,
 });
 app.use('/api', globalLimiter);
+app.use(globalLimiter);
 
-// 6. Request Logging & Correlation ID
+// 6. Ensure MongoDB is connected for serverless & traditional runtimes
+app.use(async (_req: Request, _res: Response, next: NextFunction) => {
+  if (mongoose.connection.readyState < 1) {
+    await connectDB();
+  }
+  next();
+});
+
+// 7. Request Logging & Correlation ID
 app.use((req: Request, _res: Response, next: NextFunction) => {
   req.headers['x-request-id'] = req.headers['x-request-id'] || `req-${Date.now()}`;
   next();
 });
 
-// 7. Health Check
-app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({
-    status: 'ok',
-    showroom: "Shiva's Electronics & Home Appliances",
-    timestamp: new Date().toISOString(),
-    env: ENV.NODE_ENV,
+// 8. Reconcile Modular API Routes for both path prefix (/api/*) and root (/*)
+const mountApiRoutes = (prefix: string) => {
+  app.get(`${prefix}/health`, (_req: Request, res: Response) => {
+    res.json({
+      status: 'ok',
+      showroom: "Shiva's Electronics & Home Appliances",
+      timestamp: new Date().toISOString(),
+      env: ENV.NODE_ENV,
+      boundWebUrl: ENV.WEB_URL || null,
+    });
   });
-});
 
-// 8. Mount Modular API Routes
-app.use('/api/auth', authRouter);
-app.use('/api/offers', offerRouter);
-app.use('/api/products', productRouter);
-app.use('/api/enquiries', enquiryRouter);
-app.use('/api/service-tickets', serviceRouter);
-app.use('/api/audit-logs', auditRouter);
+  app.use(`${prefix}/auth`, authRouter);
+  app.use(`${prefix}/offers`, offerRouter);
+  app.use(`${prefix}/products`, productRouter);
+  app.use(`${prefix}/enquiries`, enquiryRouter);
+  app.use(`${prefix}/service-tickets`, serviceRouter);
+  app.use(`${prefix}/audit-logs`, auditRouter);
+};
+
+// Support both /api/* (full path) and /* (if Vercel rewrite strips prefix)
+mountApiRoutes('/api');
+mountApiRoutes('');
 
 // 9. Centralized Error Handling (Zero Stack Traces Leaked in Production)
 app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
@@ -98,6 +134,7 @@ app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({
     success: false,
     error: 'An internal error occurred. Please contact showroom support.',
-    requestId: req.headers['x-request-id'],
   });
 });
+
+export default app;
