@@ -3,27 +3,11 @@
   "services": {
     "api": {
       "root": "apps/api",
-      "framework": "express",
-      "bindings": [
-        {
-          "type": "service",
-          "service": "web",
-          "format": "url",
-          "env": "WEB_URL"
-        }
-      ]
+      "framework": "express"
     },
     "web": {
       "root": "apps/web",
-      "framework": "vite",
-      "bindings": [
-        {
-          "type": "service",
-          "service": "api",
-          "format": "url",
-          "env": "API_URL"
-        }
-      ]
+      "framework": "vite"
     }
   },
   "rewrites": [
